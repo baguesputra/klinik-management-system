@@ -18,6 +18,7 @@ import { env } from './config/env.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from '../docs/swagger.js';
 import redoc from 'redoc-express';
+import healthRoutes from './routes/health.routes.js';
 
 const app = express();
 // Trust proxy — wajib untuk Railway/Render/platform lain di balik reverse proxy
@@ -66,11 +67,6 @@ app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize()); 
 // Rate limiting
 app.use(globalLimiter);
-
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', app: env.APP_NAME });
-});
 
 // Docs navigation
 app.get('/docs', (req, res) => {
@@ -214,7 +210,7 @@ v1Router.use('/billings', billingsRoutes);
 
 app.use('/api/v1', v1Router);
 
-
+app.use('/health', healthRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found' });
