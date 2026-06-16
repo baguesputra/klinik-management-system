@@ -4,7 +4,7 @@ import { env } from './env.js';
 
 const { combine, timestamp, errors, json, colorize, printf } = winston.format;
 
-// Custom levels — tambah 'http' di antara info dan debug
+// Custom levels — add http for logging
 const levels = {
   error: 0,
   warn: 1,
