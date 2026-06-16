@@ -4,49 +4,47 @@ import app from './src/app.js';
 import { env } from './src/config/env.js';
 import { prisma } from './src/config/database.js';
 import { redis } from './src/config/redis.js';
+import { logger } from './src/config/logger.js';
 
 const PORT = env.PORT || 3000;
 
 const start = async () => {
   try {
     await prisma.$connect();
-    console.log('✅ Database connected');
+    logger.info('✅ Database connected');
 
     const server = app.listen(PORT, '0.0.0.0', () => {
-      console.log(`🚀 Server running on port ${PORT}`);
-      console.log(`📄 Swagger docs: http://localhost:${PORT}/api-docs`);
-      console.log(`🌍 Environment: ${env.NODE_ENV}`);
+      logger.info(`🚀 Server running on port ${PORT}`);
+      logger.info(`📄 Swagger docs: http://localhost:${PORT}/api-docs`);
+      logger.info(`🌍 Environment: ${env.NODE_ENV}`);
     });
 
-    // ── Graceful Shutdown ──────────────────────────────
     const shutdown = async (signal) => {
-      console.log(`\n${signal} received — shutting down gracefully...`);
+      logger.info(`${signal} received — shutting down gracefully...`);
 
-      // Berhenti terima koneksi baru, tunggu yang sedang berjalan
       server.close(async () => {
-        console.log('🔌 HTTP server closed');
+        logger.info('🔌 HTTP server closed');
 
         try {
           await prisma.$disconnect();
-          console.log('🔌 Database disconnected');
+          logger.info('🔌 Database disconnected');
         } catch (err) {
-          console.error('Error disconnecting database:', err);
+          logger.error('Error disconnecting database:', err);
         }
 
         try {
           await redis.quit();
-          console.log('🔌 Redis disconnected');
+          logger.info('🔌 Redis disconnected');
         } catch (err) {
-          console.error('Error disconnecting Redis:', err);
+          logger.error('Error disconnecting Redis:', err);
         }
 
-        console.log('👋 Shutdown complete');
+        logger.info('👋 Shutdown complete');
         process.exit(0);
       });
 
-      // Force shutdown kalau masih menggantung setelah 10 detik
       setTimeout(() => {
-        console.error('❌ Forced shutdown after timeout');
+        logger.error('❌ Forced shutdown after timeout');
         process.exit(1);
       }, 10_000);
     };
@@ -55,7 +53,7 @@ const start = async () => {
     process.on('SIGINT', () => shutdown('SIGINT'));
 
   } catch (err) {
-    console.error('❌ Failed to start server:', err);
+    logger.error('❌ Failed to start server:', err);
     process.exit(1);
   }
 };
