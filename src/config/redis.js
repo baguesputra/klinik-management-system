@@ -1,6 +1,7 @@
 // src/config/redis.js
 import Redis from 'ioredis';
 import { env } from './env.js';
+import { logger } from './logger.js';
 
 // Support REDIS_URL (Railway) atau host/port/password terpisah
 const redisConfig = process.env.REDIS_URL
@@ -18,5 +19,5 @@ export const redis = process.env.REDIS_URL
   ? new Redis(process.env.REDIS_URL, redisConfig)
   : new Redis(redisConfig);
 
-redis.on('connect', () => console.log('✅ Redis connected'));
-redis.on('error', (err) => console.error('❌ Redis error:', err));
+redis.on('connect', () => logger.info('✅ Redis connected'));
+redis.on('error', (err) => logger.error('❌ Redis error:', err));
