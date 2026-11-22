@@ -9,10 +9,17 @@ import {
   verifyAccessToken,
 } from '../../utils/jwt.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { sendEmail } from '../../config/mailer.js';
+import { generateResetToken, hashToken } from '../../utils/resetToken.js';
+import { resetPasswordTemplate } from './auth.emailTemplates.js';
+import { env } from '../../config/env.js';
 
 const REFRESH_TOKEN_PREFIX = 'refresh_token:';
 const BLACKLIST_PREFIX = 'blacklist:';
 const REFRESH_TOKEN_TTL = 7 * 24 * 60 * 60; // 7 days in seconds
+
+const RESET_TOKEN_PREFIX = 'reset_token:';
+const RESET_TOKEN_EXPIRY = 60 * 60; // 1 jam dalam detik
 
 export class AuthService {
   // ── Register ──────────────────────────────────────────
@@ -151,20 +158,69 @@ export class AuthService {
     return user;
   }
 
-async handleOAuthLogin(user) {
-  const payload = { sub: user.id, role: user.role };
-  const accessToken = generateAccessToken(payload);
-  const refreshToken = generateRefreshToken(payload);
+  async handleOAuthLogin(user) {
+    const payload = { sub: user.id, role: user.role };
+    const accessToken = generateAccessToken(payload);
+    const refreshToken = generateRefreshToken(payload);
 
     // Simpan refresh token di Redis
     await redis.setex(
-        `${REFRESH_TOKEN_PREFIX}${user.id}`,
-        REFRESH_TOKEN_TTL,
-        refreshToken
+      `${REFRESH_TOKEN_PREFIX}${user.id}`,
+      REFRESH_TOKEN_TTL,
+      refreshToken
     );
 
     return { accessToken, refreshToken };
+  }
+
+  // ── Forgot Password ───────────────────────────────────
+  async forgotPassword(email) {
+    const user = await prisma.user.findUnique({ where: { email } });
+
+    // Tetap return success meski user tidak ditemukan
+    // Ini mencegah enumeration attack — attacker tidak bisa tahu email mana yang terdaftar
+    if (!user) {
+      return { message: 'Kalau email terdaftar, link reset password akan dikirim' };
     }
+
+    const { token: rawToken, hashedToken } = generateResetToken();
+
+    // Simpan hash token di Redis dengan TTL 1 jam
+    await redis.setex(`${RESET_TOKEN_PREFIX}${hashedToken}`, RESET_TOKEN_EXPIRY, user.id);
+
+    const resetUrl = `${env.FRONTEND_URL}/reset-password?token=${rawToken}`;
+
+    await sendEmail({
+      to: user.email,
+      subject: 'Reset Password — Klinik Management System',
+      html: resetPasswordTemplate(resetUrl, user.name),
+    });
+
+    return { message: 'Kalau email terdaftar, link reset password akan dikirim' };
+  }
+
+  // ── Reset Password ────────────────────────────────────
+  async resetPassword(token, newPassword) {
+    const hashedToken = hashToken(token);
+
+    const userId = await redis.get(`${RESET_TOKEN_PREFIX}${hashedToken}`);
+
+    if (!userId) {
+      throw ApiError.badRequest('Token tidak valid atau sudah kedaluwarsa');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { password: hashedPassword },
+    });
+
+    // Hapus token agar tidak bisa dipakai lagi
+    await redis.del(`${RESET_TOKEN_PREFIX}${hashedToken}`);
+
+    return { message: 'Password berhasil diubah' };
+  }
 }
 
 export const authService = new AuthService();

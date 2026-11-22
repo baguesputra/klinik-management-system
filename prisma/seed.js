@@ -30,6 +30,10 @@ async function main() {
   // ── 1. Hapus semua data lama ──────────────────────────
   console.log('🗑️  Cleaning database...');
 
+  await prisma.integrationSyncLog.deleteMany();
+  await prisma.integrationConfig.deleteMany();
+  await prisma.clinicalTemplate.deleteMany();
+  await prisma.triage.deleteMany();
   await prisma.paymentVoidRequest.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.billing.deleteMany();
@@ -40,11 +44,72 @@ async function main() {
   await prisma.medicalRecord.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.doctor.deleteMany();
+  await prisma.poli.deleteMany();
   await prisma.patient.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.user.deleteMany();
 
   console.log('✅ Database cleaned');
+
+  // ── 1b. Buat Poli & Konfigurasi Integrasi ─────────────
+  console.log('🏥 Creating poli & integration configs...');
+
+  const polis = await Promise.all([
+    prisma.poli.create({
+      data: {
+        code: 'POLI-UMUM',
+        name: 'Poli Umum',
+        bpjsPoliCode: '001',
+        satusehatLocationId: 'loc-satusehat-poli-umum-001',
+        isActive: true,
+      },
+    }),
+    prisma.poli.create({
+      data: {
+        code: 'POLI-ANAK',
+        name: 'Poli Kesehatan Anak',
+        bpjsPoliCode: '003',
+        satusehatLocationId: 'loc-satusehat-poli-anak-002',
+        isActive: true,
+      },
+    }),
+    prisma.poli.create({
+      data: {
+        code: 'POLI-DALAM',
+        name: 'Poli Penyakit Dalam',
+        bpjsPoliCode: '008',
+        satusehatLocationId: 'loc-satusehat-poli-dalam-003',
+        isActive: true,
+      },
+    }),
+  ]);
+
+  await Promise.all([
+    prisma.integrationConfig.create({
+      data: {
+        provider: 'SATUSEHAT',
+        mode: 'MOCK',
+        isEnabled: true,
+        autoSync: true,
+        baseUrl: 'https://api-satusehat-stg.dto.kemkes.go.id/fhir-r4/v1',
+        organizationId: 'org-sim-klinik-pratama-001',
+      },
+    }),
+    prisma.integrationConfig.create({
+      data: {
+        provider: 'BPJS_PCARE',
+        mode: 'MOCK',
+        isEnabled: true,
+        autoSync: true,
+        baseUrl: 'https://apijkn-dev.bpjs-kesehatan.go.id/pcare-rest-dev',
+        kdAplikasi: '095',
+        metadata: {
+          faskesCode: '0112B001',
+          faskesName: 'Klinik Pratama Sehat Sentosa',
+        },
+      },
+    }),
+  ]);
 
   // ── 2. Buat System Users (1 per role) ────────────────
   console.log('👥 Creating system users...');
@@ -70,6 +135,17 @@ async function main() {
         isActive: true,
         isVerified: true,
         phone: '081234567891',
+      },
+    }),
+    prisma.user.create({
+      data: {
+        name: 'Ns. Rina Kartika',
+        email: 'perawat@klinik.com',
+        password: await hash('Perawat1234'),
+        role: 'PERAWAT',
+        isActive: true,
+        isVerified: true,
+        phone: '081234567899',
       },
     }),
     prisma.user.create({
@@ -118,7 +194,7 @@ async function main() {
     }),
   ]);
 
-  const [superAdmin, adminKlinik, dokterUser, apotekerUser, kasirUser, pasienUser] = systemUsers;
+  const [superAdmin, adminKlinik, nurseUser, dokterUser, apotekerUser, kasirUser, pasienUser] = systemUsers;
   console.log('✅ System users created');
 
   // ── 3. Buat Doctor Users ──────────────────────────────
@@ -167,6 +243,10 @@ async function main() {
         specialization: 'Dokter Umum',
         licenseNumber: 'SIP-DU-001-2024',
         consultFee: 150000,
+        nik: '3273011001800001',
+        poliId: polis[0].id,
+        bpjsDoctorCode: 'DR-HFIS-001',
+        satusehatPractitionerId: 'N10000001001',
         schedule: {
           monday: ['08:00', '16:00'],
           tuesday: ['08:00', '16:00'],
@@ -174,6 +254,7 @@ async function main() {
           thursday: ['08:00', '16:00'],
           friday: ['08:00', '15:00'],
           saturday: ['08:00', '12:00'],
+          sunday: ['08:00', '14:00'],
         },
       },
     }),
@@ -183,6 +264,10 @@ async function main() {
         specialization: 'Dokter Spesialis Anak',
         licenseNumber: 'SIP-SA-002-2024',
         consultFee: 250000,
+        nik: '3273012002820002',
+        poliId: polis[1].id,
+        bpjsDoctorCode: 'DR-HFIS-002',
+        satusehatPractitionerId: 'N10000001002',
         schedule: {
           monday: ['09:00', '15:00'],
           tuesday: ['09:00', '15:00'],
@@ -197,6 +282,10 @@ async function main() {
         specialization: 'Dokter Spesialis Penyakit Dalam',
         licenseNumber: 'SIP-PD-003-2024',
         consultFee: 300000,
+        nik: '3273011503780003',
+        poliId: polis[2].id,
+        bpjsDoctorCode: 'DR-HFIS-003',
+        satusehatPractitionerId: 'N10000001003',
         schedule: {
           tuesday: ['10:00', '16:00'],
           wednesday: ['10:00', '16:00'],
@@ -285,6 +374,12 @@ async function main() {
           bloodType: ['A', 'B', 'AB', 'O'][index % 4],
           allergies: index === 0 ? 'Penisilin' : index === 2 ? 'Aspirin' : null,
           emergencyContact: `0812000000${index + 1}`,
+          nik: `63710101018${index}000${index + 1}`,
+          bpjsNo: `000123456789${index + 1}`,
+          bpjsClass: index % 2 === 0 ? 'Kelas I' : 'Kelas II',
+          bpjsStatus: 'AKTIF',
+          bpjsProviderName: 'Klinik Pratama Sehat Sentosa',
+          satusehatPatientId: `P1000000100${index + 1}`,
         },
       })
     )
@@ -305,6 +400,9 @@ async function main() {
       stock: 500,
       minStock: 50,
       expiryDate: new Date('2027-06-30'),
+      kfaCode: '92000241',
+      kfaDisplay: 'Paracetamol 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-001',
       description: 'Obat penurun demam dan pereda nyeri',
     },
     {
@@ -316,6 +414,9 @@ async function main() {
       stock: 200,
       minStock: 30,
       expiryDate: new Date('2027-03-31'),
+      kfaCode: '92000315',
+      kfaDisplay: 'Ibuprofen 400 mg Tablet',
+      bpjsMedicineCode: 'OBT-002',
       description: 'Obat antiinflamasi non-steroid',
     },
     {
@@ -327,6 +428,9 @@ async function main() {
       stock: 300,
       minStock: 50,
       expiryDate: new Date('2026-12-31'),
+      kfaCode: '92000412',
+      kfaDisplay: 'Amoxicillin 500 mg Kapsul',
+      bpjsMedicineCode: 'OBT-003',
       description: 'Antibiotik spektrum luas',
     },
     {
@@ -338,6 +442,9 @@ async function main() {
       stock: 150,
       minStock: 25,
       expiryDate: new Date('2026-09-30'),
+      kfaCode: '92000489',
+      kfaDisplay: 'Ciprofloxacin 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-004',
       description: 'Antibiotik golongan fluorokuinolon',
     },
     {
@@ -349,6 +456,9 @@ async function main() {
       stock: 400,
       minStock: 50,
       expiryDate: new Date('2027-01-31'),
+      kfaCode: '92000501',
+      kfaDisplay: 'Antasida DOEN Tablet Kunyah',
+      bpjsMedicineCode: 'OBT-005',
       description: 'Obat maag dan gangguan lambung',
     },
     {
@@ -360,6 +470,9 @@ async function main() {
       stock: 15,
       minStock: 20,
       expiryDate: new Date('2026-08-31'),
+      kfaCode: '92000530',
+      kfaDisplay: 'Omeprazole 20 mg Kapsul Lepas Tunda',
+      bpjsMedicineCode: 'OBT-006',
       description: 'Penghambat pompa proton untuk tukak lambung',
     },
     {
@@ -371,6 +484,9 @@ async function main() {
       stock: 600,
       minStock: 100,
       expiryDate: new Date('2027-12-31'),
+      kfaCode: '92000605',
+      kfaDisplay: 'Asam Askorbat (Vitamin C) 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-007',
       description: 'Suplemen vitamin C untuk daya tahan tubuh',
     },
     {
@@ -382,6 +498,9 @@ async function main() {
       stock: 8,
       minStock: 50,
       expiryDate: new Date('2025-03-31'),
+      kfaCode: '92000622',
+      kfaDisplay: 'Vitamin B Kompleks Tablet',
+      bpjsMedicineCode: 'OBT-008',
       description: 'Suplemen vitamin B kompleks',
     },
     {
@@ -393,6 +512,9 @@ async function main() {
       stock: 200,
       minStock: 30,
       expiryDate: new Date('2026-11-30'),
+      kfaCode: '92000711',
+      kfaDisplay: 'Cetirizine HCl 10 mg Tablet',
+      bpjsMedicineCode: 'OBT-009',
       description: 'Obat alergi generasi kedua',
     },
     {
@@ -404,6 +526,9 @@ async function main() {
       stock: 180,
       minStock: 30,
       expiryDate: new Date('2026-10-31'),
+      kfaCode: '92000734',
+      kfaDisplay: 'Loratadine 10 mg Tablet',
+      bpjsMedicineCode: 'OBT-010',
       description: 'Antihistamin non-sedatif untuk alergi',
     },
   ];
@@ -573,7 +698,46 @@ async function main() {
       paymentStatus: 'SEBAGIAN',
       isBpjs: false,
     },
-    // ── Appointment aktif — belum selesai ────────────
+    // ── Appointment hari ini (untuk demo Loket, Perawat Triage & Cockpit Dokter) ──
+    {
+      patientIdx: 0,
+      doctorIdx: 0,
+      date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 8, 30),
+      complaint: 'Demam, batuk berdahak, dan tenggorokan nyeri sejak 2 hari',
+      appointmentStatus: 'MENUNGGU',
+      isBpjs: true,
+      skipMedicalRecord: true,
+      seedTriage: {
+        bloodPressure: '118/78',
+        heartRate: 84,
+        respiratoryRate: 20,
+        temperature: 37.8,
+        spo2: 98,
+        weight: 65,
+        height: 170,
+        chiefComplaint: 'Demam naik turun, batuk berdahak sejak 2 hari',
+        triageNotes: 'Pasien tampak lemas ringan, siap masuk poli umum',
+      },
+    },
+    {
+      patientIdx: 1,
+      doctorIdx: 0,
+      date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0),
+      complaint: 'Pusing, tengkuk terasa tegang, kontrol tensi BPJS',
+      appointmentStatus: 'MENUNGGU',
+      isBpjs: true,
+      skipMedicalRecord: true,
+    },
+    {
+      patientIdx: 2,
+      doctorIdx: 0,
+      date: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 30),
+      complaint: 'Nyeri ulu hati dan mual setelah makan pedas',
+      appointmentStatus: 'MENUNGGU',
+      isBpjs: false,
+      skipMedicalRecord: true,
+    },
+    // ── Appointment aktif mendatang ───────────────────
     {
       patientIdx: 3,
       doctorIdx: 0,
@@ -616,12 +780,25 @@ async function main() {
       data: {
         patientId: patient.id,
         doctorId: doctor.id,
+        poliId: doctor.poliId,
         date: appointmentDate,
         queueNumber,
         complaint: scenario.complaint,
         status: appointmentStatus,
+        isBpjs: Boolean(scenario.isBpjs),
+        bpjsNo: scenario.isBpjs ? patient.bpjsNo : null,
       },
     });
+
+    if (scenario.seedTriage) {
+      await prisma.triage.create({
+        data: {
+          appointmentId: appointment.id,
+          nurseId: nurseUser.id,
+          ...scenario.seedTriage,
+        },
+      });
+    }
 
     if (scenario.skipMedicalRecord) continue;
 
@@ -631,6 +808,9 @@ async function main() {
         patientId: patient.id,
         appointmentId: appointment.id,
         diagnosis: scenario.diagnosis,
+        icd10Code: 'J06.9',
+        icd10Display: scenario.diagnosis,
+        dischargeStatus: '3',
         bloodPressure: scenario.vitals.bloodPressure,
         weight: scenario.vitals.weight,
         height: scenario.vitals.height,
@@ -744,7 +924,115 @@ async function main() {
     }
   }
 
-  console.log('✅ Appointments, medical records, prescriptions, billings created');
+  console.log('✅ Appointments, triages, medical records, prescriptions, billings created');
+
+  // ── 6b. Buat Template Kasus Klinis Bawaan Klinik Pratama ─
+  console.log('📋 Creating built-in clinical templates...');
+  await prisma.clinicalTemplate.createMany({
+    data: [
+      {
+        doctorId: null,
+        name: 'ISPA Dewasa (Simptomatik)',
+        category: 'Respirasi',
+        icd10Code: 'J06.9',
+        icd10Display: 'Acute upper respiratory infection, unspecified',
+        diagnosis: 'Infeksi Saluran Pernapasan Akut Atas (ISPA) (J06.9)',
+        subjective: 'Demam, batuk, pilek, dan tenggorokan gatal/nyeri menelan.',
+        objective: 'Keadaan umum baik, faring hiperemis ringan, suara napas vesikuler.',
+        plan: 'Terapi simptomatik, perbanyak minum air hangat, istirahat cukup, kontrol bila demam >3 hari.',
+        notes: 'Istirahat cukup, hindari minuman dingin, kontrol ulang bila sesak atau demam menetap.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[0].id, quantity: 10, dosage: '3x1 sesudah makan', notes: 'Bila demam / nyeri' },
+          { medicineId: medicines[6].id, quantity: 10, dosage: '1x1 sesudah makan', notes: 'Suplemen daya tahan' },
+          { medicineId: medicines[8].id, quantity: 5, dosage: '1x1 malam', notes: 'Redakan bersin / gatal tenggorokan' },
+        ],
+      },
+      {
+        doctorId: null,
+        name: 'Hipertensi Esensial Kontrol (Prolanis)',
+        category: 'Kardiovaskular',
+        icd10Code: 'I10',
+        icd10Display: 'Essential (primary) hypertension',
+        diagnosis: 'Hipertensi Esensial Primer (I10)',
+        subjective: 'Kontrol tekanan darah rutin, terkadang pusing ringan / tengkuk terasa berat.',
+        objective: 'Hemodinamik stabil, tidak ada defisit neurologis, bunyi jantung reguler.',
+        plan: 'Edukasi diet rendah garam (<5 g/hari), aktivitas fisik teratur 30 menit/hari, kontrol 1 bulan.',
+        notes: 'Kurangi garam dan makanan berlemak, minum obat teratur, cek tensi berkala.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[7].id, quantity: 15, dosage: '1x1 sesudah makan', notes: 'Suportif saraf & vaskular' },
+        ],
+      },
+      {
+        doctorId: null,
+        name: 'Dispepsia / Gastritis Akut',
+        category: 'Pencernaan',
+        icd10Code: 'K30',
+        icd10Display: 'Functional dyspepsia',
+        diagnosis: 'Dispepsia Fungsional / Gastritis (K30)',
+        subjective: 'Nyeri ulu hati, perih, rasa kembung, mual terutama saat terlambat makan.',
+        objective: 'Nyeri tekan epigastrium ringan (+), bising usus normal.',
+        plan: 'PPI + antasida sebelum makan, edukasi pola makan porsi kecil tapi sering.',
+        notes: 'Hindari kopi, makanan pedas/asam, dan jangan langsung berbaring setelah makan.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[5].id, quantity: 10, dosage: '1x1 sebelum makan', notes: '30 menit sebelum sarapan' },
+          { medicineId: medicines[4].id, quantity: 10, dosage: '3x1 sebelum makan', notes: 'Kunyah saat perih/mual' },
+        ],
+      },
+      {
+        doctorId: null,
+        name: 'Demam / Febris Akut Anak',
+        category: 'Anak',
+        icd10Code: 'R50.9',
+        icd10Display: 'Fever, unspecified',
+        diagnosis: 'Febris Akut / Demam Akut (R50.9)',
+        subjective: 'Keluhan demam, rewel, nafsu makan agak menurun sejak 1-2 hari.',
+        objective: 'Suhu aksila meningkat, hidrasi cukup, tidak ada tanda bahaya/kejang.',
+        plan: 'Antipiretik + kompres hangat, jaga asupan cairan/ASI, kontrol bila demam >72 jam.',
+        notes: 'Pantau suhu berkala, segera bawa ke faskes bila kejang atau anak tampak lemas.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[0].id, quantity: 10, dosage: '3x1 sesudah makan', notes: 'Sesuaikan dosis berat badan' },
+          { medicineId: medicines[6].id, quantity: 10, dosage: '1x1 sesudah makan', notes: '' },
+        ],
+      },
+      {
+        doctorId: null,
+        name: 'Dermatitis Alergi / Urtikaria',
+        category: 'Kulit',
+        icd10Code: 'L23.9',
+        icd10Display: 'Allergic contact dermatitis, unspecified cause',
+        diagnosis: 'Dermatitis Kontak Alergi (L23.9)',
+        subjective: 'Kulit terasa gatal, muncul bentol atau bercak kemerahan setelah kontak alergen.',
+        objective: 'Efloresensi makula eritematosa/papul tanpa infeksi sekunder.',
+        plan: 'Antihistamin oral, hindari garukan dan faktor pencetus alergi.',
+        notes: 'Hindari pemicu alergi (sabun keras, makanan/debu), jaga area kulit tetap bersih dan kering.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[8].id, quantity: 10, dosage: '1x1 malam', notes: 'Kurangi gatal' },
+          { medicineId: medicines[9].id, quantity: 5, dosage: '1x1 pagi', notes: 'Non-kantuk siang hari' },
+        ],
+      },
+      {
+        doctorId: null,
+        name: 'Diabetes Melitus Tipe 2 Kontrol',
+        category: 'Endokrin',
+        icd10Code: 'E11.9',
+        icd10Display: 'Type 2 diabetes mellitus without complications',
+        diagnosis: 'Diabetes Melitus Tipe 2 Tanpa Komplikasi (E11.9)',
+        subjective: 'Kontrol kadar gula darah rutin, kadang kesemutan ringan di ekstremitas.',
+        objective: 'Kesadaran kompos mentis, perfusi perifer baik, tidak ada ulkus pedis.',
+        plan: 'Edukasi 3J (Jadwal, Jumlah, Jenis makanan), olahraga ringan teratur, cek GDP/HbA1c berkala.',
+        notes: 'Kurangi gula sederhana & karbohidrat berlebih, periksa kondisi kaki setiap hari.',
+        dischargeStatus: '3',
+        items: [
+          { medicineId: medicines[7].id, quantity: 15, dosage: '1x1 sesudah makan', notes: 'Suplemen neuropati diabetikum' },
+        ],
+      },
+    ],
+  });
 
   // ── 7. Tampilkan summary ──────────────────────────────
   console.log('\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
@@ -756,6 +1044,7 @@ async function main() {
   console.log('─────────────────────────────────────────');
   console.log('SUPER_ADMIN   | superadmin@klinik.com        | SuperAdmin123');
   console.log('ADMIN_KLINIK  | admin@klinik.com             | Admin1234');
+  console.log('PERAWAT       | perawat@klinik.com           | Perawat1234');
   console.log('DOKTER        | dr.budi@klinik.com           | Dokter1234');
   console.log('DOKTER        | dr.anita@klinik.com          | Dokter1234');
   console.log('DOKTER        | dr.hendra@klinik.com         | Dokter1234');
@@ -771,9 +1060,10 @@ async function main() {
   console.log('  👨‍⚕️  Doctors     : 3');
   console.log('  🏥 Patients    : 5');
   console.log('  💊 Medicines   : 10 (2 low stock, 1 expired)');
-  console.log('  📅 Appointments: 10 (8 selesai, 2 mendatang)');
+  console.log('  📅 Appointments: 13 (8 selesai, 3 hari ini menunggu, 2 mendatang)');
   console.log('  📋 Prescriptions: 8 (berbagai status)');
   console.log('  🧾 Billings    : 8 (berbagai status pembayaran)');
+  console.log('  🩺 Templates   : 6 (preset kasus klinis Klinik Pratama)');
   console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
 }
 

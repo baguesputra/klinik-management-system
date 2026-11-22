@@ -13,6 +13,7 @@ datasource db {
 enum Role {
   SUPER_ADMIN
   ADMIN_KLINIK
+  PERAWAT
   DOKTER
   APOTEKER
   KASIR
@@ -73,6 +74,29 @@ enum StockMutationType {
   ADJUSTMENT
 }
 
+enum IntegrationProvider {
+  SATUSEHAT
+  BPJS_PCARE
+}
+
+enum IntegrationMode {
+  MOCK
+  SANDBOX
+  PRODUCTION
+}
+
+enum SyncStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+enum AppointmentSource {
+  WALK_IN
+  WEB
+  MOBILE_JKN
+}
+
 // ─── MODELS ──────────────────────────────────────────
 
 model User {
@@ -93,6 +117,7 @@ model User {
   doctor        Doctor?
   patient       Patient?
   auditLogs     AuditLog[]
+  triages       Triage[]             @relation("NurseTriages")
   kasirPayments Payment[]            @relation("KasirPayments")
   voidRequests  PaymentVoidRequest[] @relation("VoidRequester")
   voidReviews   PaymentVoidRequest[] @relation("VoidReviewer")
@@ -100,92 +125,196 @@ model User {
   @@map("users")
 }
 
-model Doctor {
-  id             String  @id @default(uuid())
-  userId         String  @unique
-  specialization String
-  licenseNumber  String  @unique
-  schedule       Json    // { monday: ["08:00", "12:00"], ... }
-  consultFee Decimal @db.Decimal(12, 2) @default(150000)
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+model Poli {
+  id                  String   @id @default(uuid())
+  code                String   @unique
+  name                String
+  bpjsPoliCode        String?
+  satusehatLocationId String?
+  isActive            Boolean  @default(true)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  doctors      Doctor[]
   appointments Appointment[]
+
+  @@map("polis")
+}
+
+model Doctor {
+  id                       String  @id @default(uuid())
+  userId                   String  @unique
+  specialization           String
+  licenseNumber            String  @unique
+  schedule                 Json    // { monday: ["08:00", "12:00"], ... }
+  consultFee               Decimal @db.Decimal(12, 2) @default(150000)
+  nik                      String?
+  poliId                   String?
+  satusehatPractitionerId  String?
+  bpjsDoctorCode           String?
+  user                     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  poli                     Poli?              @relation(fields: [poliId], references: [id])
+  appointments             Appointment[]
+  clinicalTemplates        ClinicalTemplate[]
 
   @@map("doctors")
 }
 
 model Patient {
-  id           String   @id @default(uuid())
-  userId       String   @unique
-  medicalRecordNo String @unique @default(cuid())
-  dateOfBirth  DateTime
-  gender       Gender
-  address      String?
-  bloodType    String?
-  allergies    String?
-  emergencyContact String?
+  id                 String   @id @default(uuid())
+  userId             String   @unique
+  medicalRecordNo    String   @unique @default(cuid())
+  dateOfBirth        DateTime
+  gender             Gender
+  address            String?
+  bloodType          String?
+  allergies          String?
+  emergencyContact   String?
+  nik                String?  @unique
+  bpjsNo             String?
+  bpjsClass          String?
+  bpjsStatus         String?
+  bpjsProviderName   String?
+  satusehatPatientId String?
 
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  appointments  Appointment[]
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointments   Appointment[]
   medicalRecords MedicalRecord[]
 
   @@map("patients")
 }
 
 model Appointment {
-  id         String            @id @default(uuid())
-  patientId  String
-  doctorId   String
-  date       DateTime
-  queueNumber Int
-  complaint  String?
-  status     AppointmentStatus @default(MENUNGGU)
-  notes      String?
-  createdAt  DateTime          @default(now())
-  updatedAt  DateTime          @updatedAt
+  id                   String            @id @default(uuid())
+  patientId            String
+  doctorId             String
+  poliId               String?
+  date                 DateTime
+  queueNumber          Int
+  complaint            String?
+  status               AppointmentStatus @default(MENUNGGU)
+  notes                String?
+  source               AppointmentSource @default(WALK_IN)
+  bookingCode          String?           @unique
+  isBpjs               Boolean           @default(false)
+  bpjsNo               String?
+  pcareRegistrationNo  String?
+  pcareVisitNo         String?
+  satusehatEncounterId String?
+  calledAt             DateTime?
+  callCount            Int               @default(0)
+  callTarget           String?
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
 
   patient       Patient        @relation(fields: [patientId], references: [id])
   doctor        Doctor         @relation(fields: [doctorId], references: [id])
+  poli          Poli?          @relation(fields: [poliId], references: [id])
+  triage        Triage?
   medicalRecord MedicalRecord?
   billing       Billing?
 
   @@map("appointments")
 }
 
-model MedicalRecord {
-  id            String   @id @default(uuid())
-  patientId     String
-  appointmentId String   @unique
-  diagnosis     String
-  notes         String?
-  bloodPressure String?
-  weight        Float?
-  height        Float?
-  temperature   Float?
-  createdAt     DateTime @default(now())
+model Triage {
+  id             String   @id @default(uuid())
+  appointmentId  String   @unique
+  nurseId        String
+  bloodPressure  String?
+  heartRate      Int?
+  respiratoryRate Int?
+  temperature    Float?
+  spo2           Int?
+  weight         Float?
+  height         Float?
+  chiefComplaint String?
+  allergyNotes   String?
+  triageNotes    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 
-  patient      Patient      @relation(fields: [patientId], references: [id])
-  appointment  Appointment  @relation(fields: [appointmentId], references: [id])
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  nurse       User        @relation("NurseTriages", fields: [nurseId], references: [id])
+
+  @@map("triages")
+}
+
+model MedicalRecord {
+  id                      String   @id @default(uuid())
+  patientId               String
+  appointmentId           String   @unique
+  diagnosis               String
+  subjective              String?
+  objective               String?
+  plan                    String?
+  icd10Code               String?
+  icd10Display            String?
+  dischargeStatus         String?
+  referralFacility        String?
+  referralPoli            String?
+  referralReason          String?
+  satusehatConditionId    String?
+  satusehatObservationIds Json?
+  notes                   String?
+  bloodPressure           String?
+  heartRate               Int?
+  respiratoryRate         Int?
+  spo2                    Int?
+  weight                  Float?
+  height                  Float?
+  temperature             Float?
+  createdAt               DateTime @default(now())
+
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  appointment  Appointment   @relation(fields: [appointmentId], references: [id])
   prescription Prescription?
 
   @@map("medical_records")
 }
 
-model Medicine {
-  id           String   @id @default(uuid())
-  name         String
-  genericName  String?
-  category     String
-  unit         String   // tablet, kapsul, ml, dll
-  price        Decimal  @db.Decimal(12, 2)
-  stock        Int      @default(0)
-  minStock     Int      @default(10)
-  description  String?
-  expiryDate   DateTime?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+model ClinicalTemplate {
+  id              String   @id @default(uuid())
+  doctorId        String?
+  name            String
+  category        String?
+  icd10Code       String?
+  icd10Display    String?
+  diagnosis       String
+  subjective      String?
+  objective       String?
+  plan            String?
+  notes           String?
+  dischargeStatus String?  @default("3")
+  items           Json     @default("[]")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  stockMutations   StockMutation[]
+  doctor Doctor? @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("clinical_templates")
+}
+
+model Medicine {
+  id               String    @id @default(uuid())
+  name             String
+  genericName      String?
+  category         String
+  unit             String    // tablet, kapsul, ml, dll
+  price            Decimal   @db.Decimal(12, 2)
+  stock            Int       @default(0)
+  minStock         Int       @default(10)
+  description      String?
+  expiryDate       DateTime?
+  kfaCode          String?
+  kfaDisplay       String?
+  bpjsMedicineCode String?
+  isActive         Boolean   @default(true)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  stockMutations    StockMutation[]
   prescriptionItems PrescriptionItem[]
 
   @@map("medicines")
@@ -205,12 +334,14 @@ model StockMutation {
 }
 
 model Prescription {
-  id              String             @id @default(uuid())
-  medicalRecordId String             @unique
-  status          PrescriptionStatus @default(MENUNGGU)
-  notes           String?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  id                             String             @id @default(uuid())
+  medicalRecordId                String             @unique
+  status                         PrescriptionStatus @default(MENUNGGU)
+  notes                          String?
+  satusehatMedicationRequestIds  Json?
+  satusehatMedicationDispenseIds Json?
+  createdAt                      DateTime           @default(now())
+  updatedAt                      DateTime           @updatedAt
 
   medicalRecord MedicalRecord      @relation(fields: [medicalRecordId], references: [id])
   items         PrescriptionItem[]
@@ -311,4 +442,48 @@ model AuditLog {
   user User @relation(fields: [userId], references: [id])
 
   @@map("audit_logs")
+}
+
+model IntegrationConfig {
+  id             String              @id @default(uuid())
+  provider       IntegrationProvider @unique
+  mode           IntegrationMode     @default(MOCK)
+  isEnabled      Boolean             @default(true)
+  autoSync       Boolean             @default(true)
+  baseUrl        String?
+  organizationId String?
+  clientId       String?
+  clientSecret   String?
+  userKey        String?
+  username       String?
+  password       String?
+  kdAplikasi     String?             @default("095")
+  metadata       Json?
+  updatedAt      DateTime            @updatedAt
+
+  @@map("integration_configs")
+}
+
+model IntegrationSyncLog {
+  id              String              @id @default(uuid())
+  provider        IntegrationProvider
+  mode            IntegrationMode
+  resourceType    String
+  action          String
+  entityType      String?
+  entityId        String?
+  externalId      String?
+  status          SyncStatus          @default(PENDING)
+  httpStatus      Int?
+  requestPayload  Json?
+  responsePayload Json?
+  errorMessage    String?
+  retryCount      Int                 @default(0)
+  syncedAt        DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  @@index([provider, status])
+  @@index([entityType, entityId])
+  @@map("integration_sync_logs")
 }

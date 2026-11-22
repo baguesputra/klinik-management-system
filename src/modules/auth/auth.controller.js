@@ -70,12 +70,36 @@ export class AuthController {
         }
     }
 
-    async googleCallbackFailure(req, res) {
-        return res.status(401).json({
-            success: false,
-            message: 'Google authentication failed',
-        });
+  async googleCallbackFailure(req, res) {
+    if (
+      req.headers.accept?.includes('application/json') &&
+      !req.headers.accept?.includes('text/html')
+    ) {
+      return res.status(401).json({
+        success: false,
+        message: 'Google authentication failed',
+      });
     }
-}
+    return res.redirect(`${env.FRONTEND_URL}/login?error=google_auth_failed`);
+  }
 
+  async forgotPassword(req, res, next) {
+    try {
+      const result = await authService.forgotPassword(req.body.email);
+      return ApiResponse.success(res, null, result.message);
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  async resetPassword(req, res, next) {
+    try {
+      const { token, password } = req.body;
+      const result = await authService.resetPassword(token, password);
+      return ApiResponse.success(res, null, result.message);
+    } catch (err) {
+      next(err);
+    }
+  }
+}
 export const authController = new AuthController();

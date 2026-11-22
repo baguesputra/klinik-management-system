@@ -14,6 +14,9 @@ const medicineSelect = {
   minStock: true,
   description: true,
   expiryDate: true,
+  kfaCode: true,
+  kfaDisplay: true,
+  bpjsMedicineCode: true,
   isActive: true,
   createdAt: true,
   updatedAt: true,
@@ -41,6 +44,8 @@ export class MedicinesService {
           { name: { contains: search, mode: 'insensitive' } },
           { genericName: { contains: search, mode: 'insensitive' } },
           { category: { contains: search, mode: 'insensitive' } },
+          { kfaCode: { contains: search, mode: 'insensitive' } },
+          { kfaDisplay: { contains: search, mode: 'insensitive' } },
         ],
       }),
       // Filter stok di bawah minStock

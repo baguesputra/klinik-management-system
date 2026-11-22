@@ -25,7 +25,7 @@ router.get(
 // @access  Semua role
 router.get(
   '/',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
   doctorsController.getAll.bind(doctorsController)
 );
 
@@ -33,7 +33,7 @@ router.get(
 // @access  Semua role
 router.get(
   '/:id',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
   doctorsController.getById.bind(doctorsController)
 );
 
@@ -67,7 +67,7 @@ router.delete(
 // @access  SUPER_ADMIN, ADMIN_KLINIK, DOKTER
 router.get(
   '/:id/appointments',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
   doctorsController.getAppointments.bind(doctorsController)
 );
 

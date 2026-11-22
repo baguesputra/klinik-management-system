@@ -35,7 +35,7 @@ const createLimiter = (options) => {
 // Login — paling ketat, rawan brute force
 export const loginLimiter = createLimiter({
   windowMs: 15 * 60 * 1000, // 15 menit
-  max: 5,
+  max: process.env.NODE_ENV === 'development' ? 50 : 5,
   prefix: 'login',
   message: 'Too many login attempts, please try again after 15 minutes',
 });
@@ -60,7 +60,7 @@ export const refreshLimiter = createLimiter({
 // Semua route yang tidak punya limiter spesifik
 export const globalLimiter = createLimiter({
   windowMs: 15 * 60 * 1000, // 15 menit
-  max: 100,
+  max: process.env.NODE_ENV === 'development' ? 1000 : 300,
   prefix: 'global',
   message: 'Too many requests, please try again after 15 minutes',
 });
@@ -70,7 +70,7 @@ export const globalLimiter = createLimiter({
 // seperti generate PDF, laporan keuangan
 export const sensitiveLimiter = createLimiter({
   windowMs: 60 * 60 * 1000, // 1 jam
-  max: 20,
+  max: process.env.NODE_ENV === 'development' ? 200 : 60,
   prefix: 'sensitive',
   message: 'Too many requests for this resource, please try again after 1 hour',
 });

@@ -2,7 +2,7 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
-import morgan from 'morgan';
+import { httpLogger } from './middlewares/httpLogger.js';
 import passport from './config/passport.js'; 
 import { errorHandler } from './middlewares/errorHandler.js';
 import authRoutes from './modules/auth/auth.routes.js';
@@ -13,17 +13,23 @@ import appointmentsRoutes from './modules/appointments/appointments.routes.js';
 import medicinesRoutes from './modules/medicines/medicines.routes.js';
 import prescriptionsRoutes from './modules/prescriptions/prescriptions.routes.js';
 import billingsRoutes from './modules/billings/billings.routes.js';
+import integrationsRoutes from './modules/integrations/integrations.routes.js';
+import clinicalTemplatesRoutes from './modules/clinical-templates/clinicalTemplates.routes.js';
+import queueDisplayRoutes from './modules/queue-display/queueDisplay.routes.js';
 import { globalLimiter } from './middlewares/rateLimiter.js';
 import { env } from './config/env.js';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from '../docs/swagger.js';
 import redoc from 'redoc-express';
+import healthRoutes from './routes/health.routes.js';
 
 const app = express();
 // Trust proxy — wajib untuk Railway/Render/platform lain di balik reverse proxy
 app.set('trust proxy', 1);
 // Security & utilities
 app.use(helmet({
+  hsts: env.NODE_ENV === 'production',
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"],
@@ -56,21 +62,35 @@ app.use(helmet({
         "'self'",
         "blob:",
       ],
+      upgradeInsecureRequests: env.NODE_ENV === 'production' ? [] : null,
     },
   },
 }));
-app.use(cors({ origin: env.APP_URL, credentials: true }));
-app.use(morgan('dev'));
+const allowedOrigins = Array.from(
+  new Set([
+    env.APP_URL,
+    env.FRONTEND_URL,
+    ...(env.NODE_ENV === 'development'
+      ? ['http://localhost:5173', 'http://127.0.0.1:5173']
+      : []),
+  ])
+);
+app.use(
+  cors({
+    origin: env.NODE_ENV === 'development' ? true : allowedOrigins,
+    credentials: true,
+  })
+);
+app.use(httpLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize()); 
+
+// Public TV Queue Display (dikecualikan dari globalLimiter agar SSE TV tidak kena 429)
+app.use('/api/v1/public/queue-display', queueDisplayRoutes);
+
 // Rate limiting
 app.use(globalLimiter);
-
-// Health check
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', app: env.APP_NAME });
-});
 
 // Docs navigation
 app.get('/docs', (req, res) => {
@@ -211,10 +231,12 @@ v1Router.use('/appointments', appointmentsRoutes);
 v1Router.use('/medicines', medicinesRoutes);
 v1Router.use('/prescriptions', prescriptionsRoutes);
 v1Router.use('/billings', billingsRoutes);
+v1Router.use('/integrations', integrationsRoutes);
+v1Router.use('/clinical-templates', clinicalTemplatesRoutes);
 
 app.use('/api/v1', v1Router);
 
-
+app.use('/health', healthRoutes);
 // 404 handler
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Route not found' });

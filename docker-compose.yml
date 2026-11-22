@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     ports:
-      - "5432:5432"
+      - "9876:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks:
@@ -39,10 +39,34 @@ services:
       - redis
     env_file:
       - .env
+    environment:
+      DATABASE_URL: postgresql://${DB_USER}:${DB_PASSWORD}@postgres:5432/${DB_NAME}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     ports:
       - '${PORT}:${PORT}'
     volumes:
       - .:/app
+    networks:
+      - klinik_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: klinik_frontend
+    restart: unless-stopped
+    depends_on:
+      - app
+    environment:
+      - VITE_API_URL=/api/v1
+      - VITE_BACKEND_URL=
+      - VITE_PROXY_TARGET=http://app:${PORT:-3000}
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
     networks:
       - klinik_network
 

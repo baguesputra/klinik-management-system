@@ -13,6 +13,12 @@ const patientSelect = {
   bloodType: true,
   allergies: true,
   emergencyContact: true,
+  nik: true,
+  bpjsNo: true,
+  bpjsClass: true,
+  bpjsStatus: true,
+  bpjsProviderName: true,
+  satusehatPatientId: true,
   user: {
     select: {
       id: true,
@@ -38,6 +44,8 @@ export class PatientsService {
       ...(search && {
         OR: [
           { medicalRecordNo: { contains: search, mode: 'insensitive' } },
+          { nik: { contains: search } },
+          { bpjsNo: { contains: search } },
           { user: { name: { contains: search, mode: 'insensitive' } } },
           { user: { email: { contains: search, mode: 'insensitive' } } },
           { user: { phone: { contains: search } } },
@@ -60,7 +68,7 @@ export class PatientsService {
   }
 
   // ── Get By ID ─────────────────────────────────────────
-  async getById(id) {
+  async getById(id, requesterId, requesterRole) {
     const patient = await prisma.patient.findUnique({
       where: { id },
       select: {
@@ -86,6 +94,9 @@ export class PatientsService {
     });
 
     if (!patient) throw ApiError.notFound('Patient not found');
+    if (requesterRole === 'PASIEN' && patient.user.id !== requesterId) {
+      throw ApiError.forbidden('Access denied');
+    }
     return patient;
   }
 
@@ -100,17 +111,62 @@ export class PatientsService {
     return patient;
   }
 
+  // ── Create My Profile (PASIEN onboarding) ─────────────
+  async createMyProfile(userId, data) {
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw ApiError.notFound('User not found');
+
+    const existing = await prisma.patient.findUnique({ where: { userId } });
+    if (existing) throw ApiError.conflict('Patient profile already exists');
+
+    if (data.nik) {
+      const nikConflict = await prisma.patient.findUnique({ where: { nik: data.nik } });
+      if (nikConflict) throw ApiError.conflict('NIK sudah terdaftar pada pasien lain');
+    }
+
+    return prisma.patient.create({
+      data: {
+        userId,
+        dateOfBirth: new Date(data.dateOfBirth),
+        gender: data.gender,
+        address: data.address,
+        bloodType: data.bloodType,
+        allergies: data.allergies,
+        emergencyContact: data.emergencyContact,
+        ...(data.nik && { nik: data.nik }),
+        ...(data.bpjsNo && { bpjsNo: data.bpjsNo }),
+      },
+      select: patientSelect,
+    });
+  }
+
   // ── Create Patient ────────────────────────────────────
   async create(data) {
     const {
-      name, email, phone,
+      name, phone,
       dateOfBirth, gender, address,
       bloodType, allergies, emergencyContact,
+      nik, bpjsNo, bpjsClass, bpjsStatus, bpjsProviderName,
     } = data;
 
-    // Cek email sudah terdaftar
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) throw ApiError.conflict('Email already registered');
+    const providedEmail =
+      typeof data.email === 'string' && data.email.trim() !== ''
+        ? data.email.trim().toLowerCase()
+        : null;
+
+    if (providedEmail) {
+      const existing = await prisma.user.findUnique({ where: { email: providedEmail } });
+      if (existing) throw ApiError.conflict('Email already registered');
+    }
+
+    const resolvedEmail =
+      providedEmail ||
+      `pasien-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@pasien.klinik.local`;
+
+    if (nik) {
+      const nikConflict = await prisma.patient.findUnique({ where: { nik } });
+      if (nikConflict) throw ApiError.conflict('NIK sudah terdaftar pada pasien lain');
+    }
 
     // Generate password default kalau tidak diisi
     const rawPassword = data.password || `Pasien${Math.random().toString(36).slice(-6).toUpperCase()}`;
@@ -121,7 +177,7 @@ export class PatientsService {
       const user = await tx.user.create({
         data: {
           name,
-          email,
+          email: resolvedEmail,
           password: hashedPassword,
           phone,
           role: 'PASIEN',
@@ -138,6 +194,11 @@ export class PatientsService {
           bloodType,
           allergies,
           emergencyContact,
+          ...(nik && { nik }),
+          ...(bpjsNo && { bpjsNo }),
+          ...(bpjsClass && { bpjsClass }),
+          ...(bpjsStatus && { bpjsStatus }),
+          ...(bpjsProviderName && { bpjsProviderName }),
         },
         select: patientSelect,
       });
@@ -157,7 +218,26 @@ export class PatientsService {
       throw ApiError.forbidden('Cannot update other patient profile');
     }
 
-    const { name, phone, address, bloodType, allergies, emergencyContact } = data;
+    const {
+      name,
+      phone,
+      address,
+      bloodType,
+      allergies,
+      emergencyContact,
+      nik,
+      bpjsNo,
+      bpjsClass,
+      bpjsStatus,
+      bpjsProviderName,
+    } = data;
+
+    if (nik) {
+      const nikConflict = await prisma.patient.findFirst({
+        where: { nik, NOT: { id } },
+      });
+      if (nikConflict) throw ApiError.conflict('NIK sudah terdaftar pada pasien lain');
+    }
 
     return prisma.$transaction(async (tx) => {
       if (name || phone) {
@@ -174,6 +254,11 @@ export class PatientsService {
           ...(bloodType && { bloodType }),
           ...(allergies !== undefined && { allergies }),
           ...(emergencyContact !== undefined && { emergencyContact }),
+          ...(nik !== undefined && { nik: nik || null }),
+          ...(bpjsNo !== undefined && { bpjsNo: bpjsNo || null }),
+          ...(bpjsClass !== undefined && { bpjsClass: bpjsClass || null }),
+          ...(bpjsStatus !== undefined && { bpjsStatus: bpjsStatus || null }),
+          ...(bpjsProviderName !== undefined && { bpjsProviderName: bpjsProviderName || null }),
         },
         select: patientSelect,
       });
@@ -194,16 +279,34 @@ export class PatientsService {
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
+        icd10Code: true,
+        icd10Display: true,
+        dischargeStatus: true,
+        referralFacility: true,
+        referralPoli: true,
+        referralReason: true,
+        satusehatConditionId: true,
+        satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,
         createdAt: true,
         appointment: {
           select: {
+            id: true,
             date: true,
             complaint: true,
+            isBpjs: true,
+            pcareVisitNo: true,
+            satusehatEncounterId: true,
             doctor: {
               select: {
                 specialization: true,
@@ -216,11 +319,13 @@ export class PatientsService {
           select: {
             id: true,
             status: true,
+            satusehatMedicationRequestIds: true,
+            satusehatMedicationDispenseIds: true,
             items: {
               select: {
                 quantity: true,
                 dosage: true,
-                medicine: { select: { name: true, unit: true } },
+                medicine: { select: { name: true, unit: true, kfaCode: true } },
               },
             },
           },
@@ -266,25 +371,55 @@ export class PatientsService {
         patientId,
         appointmentId: data.appointmentId,
         diagnosis: data.diagnosis,
+        subjective: data.subjective || null,
+        objective: data.objective || null,
+        plan: data.plan || null,
+        icd10Code: data.icd10Code || null,
+        icd10Display: data.icd10Display || null,
+        dischargeStatus: data.dischargeStatus || null,
+        referralFacility: data.referralFacility || null,
+        referralPoli: data.referralPoli || null,
+        referralReason: data.referralReason || null,
         notes: data.notes,
-        bloodPressure: data.bloodPressure,
-        weight: data.weight,
-        height: data.height,
-        temperature: data.temperature,
+        bloodPressure: data.bloodPressure || null,
+        heartRate: data.heartRate ?? null,
+        respiratoryRate: data.respiratoryRate ?? null,
+        spo2: data.spo2 ?? null,
+        weight: data.weight ?? null,
+        height: data.height ?? null,
+        temperature: data.temperature ?? null,
       },
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
+        icd10Code: true,
+        icd10Display: true,
+        dischargeStatus: true,
+        referralFacility: true,
+        referralPoli: true,
+        referralReason: true,
+        satusehatConditionId: true,
+        satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,
         createdAt: true,
         appointment: {
           select: {
+            id: true,
             date: true,
             complaint: true,
+            isBpjs: true,
+            pcareVisitNo: true,
+            satusehatEncounterId: true,
           },
         },
       },
@@ -304,16 +439,34 @@ export class PatientsService {
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
+        icd10Code: true,
+        icd10Display: true,
+        dischargeStatus: true,
+        referralFacility: true,
+        referralPoli: true,
+        referralReason: true,
+        satusehatConditionId: true,
+        satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,
         createdAt: true,
         appointment: {
           select: {
+            id: true,
             date: true,
             complaint: true,
+            isBpjs: true,
+            pcareVisitNo: true,
+            satusehatEncounterId: true,
             doctor: {
               select: {
                 specialization: true,
@@ -327,13 +480,15 @@ export class PatientsService {
             id: true,
             status: true,
             notes: true,
+            satusehatMedicationRequestIds: true,
+            satusehatMedicationDispenseIds: true,
             items: {
               select: {
                 quantity: true,
                 dosage: true,
                 notes: true,
                 medicine: {
-                  select: { name: true, genericName: true, unit: true },
+                  select: { name: true, genericName: true, unit: true, kfaCode: true },
                 },
               },
             },

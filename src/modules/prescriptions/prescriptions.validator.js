@@ -35,7 +35,13 @@ export const dispenseSchema = z.object({
 export const queryPrescriptionSchema = z.object({
   page: z.string().optional(),
   limit: z.string().optional(),
-  status: z.enum(['MENUNGGU', 'DIPROSES', 'SELESAI']).optional(),
+  status: z.enum([
+    'MENUNGGU',
+    'DIPROSES',
+    'SELESAI',
+    'DIAMBIL_SEBAGIAN',
+    'TIDAK_DIAMBIL',
+  ]).optional(),
   dateFrom: z.string().refine(
     (val) => !isNaN(Date.parse(val)),
     { message: 'Invalid date format' }

@@ -30,17 +30,34 @@ const ScheduleSchema = z.object({
   { message: 'Schedule must have at least one day' }
 );
 
+const blankToNull = (val) =>
+  typeof val === 'string' && val.trim() === '' ? null : val;
+
 export const createDoctorSchema = z.object({
   userId: z.string().uuid('Invalid user ID'),
   specialization: z.string().min(3, 'Specialization is required'),
   licenseNumber: z.string().min(3, 'License number is required'),
   schedule: ScheduleSchema,
+  consultFee: z.number().min(0, 'Consult fee cannot be negative').optional(),
+  nik: z.preprocess(
+    blankToNull,
+    z.string().regex(/^\d{16}$/, 'NIK dokter harus tepat 16 digit angka').optional().nullable()
+  ),
+  poliId: z.preprocess(blankToNull, z.string().uuid('Poli ID tidak valid').optional().nullable()),
+  bpjsDoctorCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
 });
 
 export const updateDoctorSchema = z.object({
   specialization: z.string().min(3).optional(),
   licenseNumber: z.string().min(3).optional(),
   schedule: ScheduleSchema.optional(),
+  consultFee: z.number().min(0, 'Consult fee cannot be negative').optional(),
+  nik: z.preprocess(
+    blankToNull,
+    z.string().regex(/^\d{16}$/, 'NIK dokter harus tepat 16 digit angka').optional().nullable()
+  ),
+  poliId: z.preprocess(blankToNull, z.string().uuid('Poli ID tidak valid').optional().nullable()),
+  bpjsDoctorCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
 }).refine(
   (data) => Object.keys(data).length > 0,
   { message: 'At least one field is required' }

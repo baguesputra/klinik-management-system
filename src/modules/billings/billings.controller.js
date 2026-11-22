@@ -23,8 +23,23 @@ export class BillingsController {
 
   async getById(req, res, next) {
     try {
-      const billing = await billingsService.getById(req.params.id);
+      const billing = await billingsService.getById(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.success(res, billing);
+    } catch (err) { next(err); }
+  }
+
+  async getVoidRequests(req, res, next) {
+    try {
+      const { voidRequests, pagination } = await billingsService.getVoidRequests(
+        req.query,
+        req.user.id,
+        req.user.role
+      );
+      return ApiResponse.paginated(res, voidRequests, pagination, 'Void requests retrieved');
     } catch (err) { next(err); }
   }
 
@@ -110,7 +125,11 @@ export class BillingsController {
 
   async downloadPdf(req, res, next) {
     try {
-      const billing = await billingsService.getById(req.params.id);
+      const billing = await billingsService.getById(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       const pdfBuffer = await generateInvoicePdf(billing);
 
       res.setHeader('Content-Type', 'application/pdf');

@@ -7,9 +7,11 @@ import {
   registerSchema,
   loginSchema,
   refreshSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 } from './auth.validator.js';
 import { authenticate } from '../../middlewares/auth.middleware.js';
-import { loginLimiter, registerLimiter, refreshLimiter } from '../../middlewares/rateLimiter.js';
+import { loginLimiter, registerLimiter, refreshLimiter, sensitiveLimiter } from '../../middlewares/rateLimiter.js';
 
 const router = Router();
 
@@ -54,7 +56,7 @@ router.get(
   '/google/callback',
   passport.authenticate('google', {
     session: false,
-    failureRedirect: '/api/auth/google/failure',
+    failureRedirect: '/api/v1/auth/google/failure',
   }),
   authController.googleCallback.bind(authController)
 );
@@ -62,5 +64,17 @@ router.get(
 // @route   GET /api/auth/google/failure
 // @access  Public
 router.get('/google/failure', authController.googleCallbackFailure.bind(authController));
+
+router.post('/forgot-password',
+  sensitiveLimiter, // pakai rate limiter yang sudah ada untuk sensitive endpoint
+  validate(forgotPasswordSchema),
+  authController.forgotPassword.bind(authController)
+);
+
+router.post('/reset-password',
+  sensitiveLimiter,
+  validate(resetPasswordSchema),
+  authController.resetPassword.bind(authController)
+);
 
 export default router;
