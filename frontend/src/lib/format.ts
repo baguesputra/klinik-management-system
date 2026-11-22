@@ -141,6 +141,7 @@ export const DAY_LABELS_ID: Record<DayOfWeek, string> = {
 export const ROLE_LABELS: Record<Role, string> = {
   SUPER_ADMIN: 'Super Admin',
   ADMIN_KLINIK: 'Admin Klinik',
+  PERAWAT: 'Perawat',
   DOKTER: 'Dokter',
   APOTEKER: 'Apoteker',
   KASIR: 'Kasir',

@@ -5,6 +5,7 @@ import { validate } from '../auth/auth.validator.js';
 const RoleEnum = z.enum([
   'SUPER_ADMIN',
   'ADMIN_KLINIK',
+  'PERAWAT',
   'DOKTER',
   'APOTEKER',
   'KASIR',

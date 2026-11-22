@@ -56,9 +56,66 @@ export const appointmentsApi = {
     source?: 'WALK_IN' | 'WEB' | 'MOBILE_JKN';
     isBpjs?: boolean;
     bpjsNo?: string;
+    overrideSchedule?: boolean;
   }) => {
     const { data } = await api.post<ApiSuccessResponse<Appointment>>(
       '/appointments',
+      payload
+    );
+    return data.data;
+  },
+
+  quickCheckIn: async (payload: {
+    patientId?: string;
+    newPatient?: {
+      name: string;
+      email?: string;
+      phone?: string;
+      dateOfBirth: string;
+      gender: 'LAKI_LAKI' | 'PEREMPUAN';
+      address?: string;
+      bloodType?: 'A' | 'B' | 'AB' | 'O';
+      allergies?: string;
+      emergencyContact?: string;
+      nik?: string;
+      bpjsNo?: string;
+    };
+    doctorId: string;
+    poliId?: string;
+    date?: string;
+    complaint: string;
+    isBpjs?: boolean;
+    bpjsNo?: string;
+    overrideSchedule?: boolean;
+  }) => {
+    const { data } = await api.post<
+      ApiSuccessResponse<{
+        appointment: Appointment;
+        isNewPatient: boolean;
+        temporaryPassword?: string | null;
+      }>
+    >('/appointments/quick-checkin', payload);
+    return data.data;
+  },
+
+  saveTriage: async (
+    appointmentId: string,
+    payload: {
+      bloodPressure?: string | null;
+      heartRate?: number | null;
+      respiratoryRate?: number | null;
+      temperature?: number | null;
+      spo2?: number | null;
+      weight?: number | null;
+      height?: number | null;
+      chiefComplaint?: string | null;
+      allergyNotes?: string | null;
+      triageNotes?: string | null;
+      updatePatientAllergies?: boolean;
+    }
+  ) => {
+    const { data } = await api.put<ApiSuccessResponse<Appointment>>(
+      `/appointments/${appointmentId}/triage`,
       payload
     );
     return data.data;

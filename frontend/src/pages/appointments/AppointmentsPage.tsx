@@ -69,12 +69,13 @@ export function AppointmentsPage() {
   const role = user?.role ?? 'ADMIN_KLINIK';
 
   const canBook = ['SUPER_ADMIN', 'ADMIN_KLINIK'].includes(role);
-  const canCallOrCancel = ['SUPER_ADMIN', 'ADMIN_KLINIK'].includes(role);
+  const canCallOrCancel = ['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT'].includes(role);
+  const isNurse = role === 'PERAWAT';
   const isDoctor = role === 'DOKTER';
   const isKasir = role === 'KASIR';
 
   const [page, setPage] = useState(1);
-  const [dateFilter, setDateFilter] = useState<string>('');
+  const [dateFilter, setDateFilter] = useState<string>(() => getLocalDateKey());
   const [doctorFilter, setDoctorFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -86,9 +87,10 @@ export function AppointmentsPage() {
   const [bookPatientId, setBookPatientId] = useState('');
   const [bookDoctorId, setBookDoctorId] = useState('');
   const [bookDateTime, setBookDateTime] = useState(() => {
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    return `${getLocalDateKey(tomorrow)}T09:00`;
+    const now = new Date();
+    now.setMinutes(now.getMinutes() + 5);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${getLocalDateKey(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
   });
   const [bookComplaint, setBookComplaint] = useState('');
   const [bookIsBpjs, setBookIsBpjs] = useState(false);
@@ -213,10 +215,12 @@ export function AppointmentsPage() {
     if (Number.isNaN(chosenDate.getTime())) {
       return { ok: false, message: 'Format tanggal dan jam tidak valid.' };
     }
-    if (chosenDate <= new Date()) {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    if (chosenDate < todayStart) {
       return {
         ok: false,
-        message: 'Tanggal dan jam janji temu harus di masa mendatang.',
+        message: 'Tanggal kunjungan tidak boleh sebelum hari ini.',
       };
     }
     const dayKey = getDayKeyFromDate(chosenDate);
@@ -298,9 +302,25 @@ export function AppointmentsPage() {
               />
             </Button>
             {canBook && (
-              <Button onClick={() => setBookingOpen(true)}>
-                <Plus className="h-4 w-4" />
-                Buat Antrian Baru
+              <>
+                <Button variant="outline" onClick={() => navigate('/quick-checkin')}>
+                  Loket Cepat
+                </Button>
+                <Button onClick={() => setBookingOpen(true)}>
+                  <Plus className="h-4 w-4" />
+                  Buat Antrian Baru
+                </Button>
+              </>
+            )}
+            {(isNurse || canBook) && (
+              <Button variant="outline" onClick={() => navigate('/triage')}>
+                Triage Perawat
+              </Button>
+            )}
+            {isDoctor && (
+              <Button onClick={() => navigate('/doctor-workbench')}>
+                <Stethoscope className="h-4 w-4" />
+                Buka Cockpit Dokter
               </Button>
             )}
           </div>
@@ -470,6 +490,18 @@ export function AppointmentsPage() {
                       {apt.poli && (
                         <Badge variant="outline">{apt.poli.name}</Badge>
                       )}
+                      {apt.triage ? (
+                        <Badge variant="success" className="text-[10px]">
+                          TTV: {apt.triage.bloodPressure || '-'}
+                          {apt.triage.temperature ? ` · ${apt.triage.temperature}°C` : ''}
+                        </Badge>
+                      ) : (
+                        apt.status === 'MENUNGGU' && (
+                          <Badge variant="warning" className="text-[10px]">
+                            Belum Triage
+                          </Badge>
+                        )
+                      )}
                       {apt.satusehatEncounterId && (
                         <Badge variant="default" className="text-[10px]">
                           SATUSEHAT OK
@@ -536,6 +568,17 @@ export function AppointmentsPage() {
                       >
                         <RefreshCw className="h-3.5 w-3.5" />
                         Kirim PCare
+                      </Button>
+                    )}
+
+                  {(isNurse || canBook) &&
+                    ['MENUNGGU', 'DIPANGGIL'].includes(apt.status) && (
+                      <Button
+                        size="sm"
+                        variant={apt.triage ? 'outline' : 'default'}
+                        onClick={() => navigate(`/triage?aptId=${apt.id}`)}
+                      >
+                        {apt.triage ? 'Edit TTV' : 'Triage TTV'}
                       </Button>
                     )}
 

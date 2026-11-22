@@ -58,7 +58,12 @@ import {
 
 const createPatientSchema = z.object({
   name: z.string().min(2, 'Nama minimal 2 karakter'),
-  email: z.string().email('Email tidak valid'),
+  email: z
+    .string()
+    .optional()
+    .refine((v) => !v || v.trim() === '' || z.string().email().safeParse(v.trim()).success, {
+      message: 'Email tidak valid',
+    }),
   phone: z.string().optional(),
   dateOfBirth: z.string().min(1, 'Tanggal lahir wajib diisi'),
   gender: z.enum(['LAKI_LAKI', 'PEREMPUAN']),
@@ -351,7 +356,7 @@ export function PatientsPage() {
             onSubmit={form.handleSubmit((v) =>
               createMutation.mutate({
                 name: v.name,
-                email: v.email,
+                email: v.email?.trim() || undefined,
                 phone: v.phone || undefined,
                 dateOfBirth: v.dateOfBirth,
                 gender: v.gender,
@@ -379,10 +384,10 @@ export function PatientsPage() {
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label>Email *</Label>
+                <Label>Email (Opsional)</Label>
                 <Input
                   type="email"
-                  placeholder="pasien@email.com"
+                  placeholder="Kosongkan jika pasien belum punya email"
                   {...form.register('email')}
                 />
                 {form.formState.errors.email && (

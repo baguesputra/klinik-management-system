@@ -36,6 +36,7 @@ import type {
   VoidStatus,
 } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import {
   PaymentStatusBadge,
   VoidStatusBadge,
@@ -95,8 +96,16 @@ export function BillingsPage() {
   const canReviewVoid = ['SUPER_ADMIN', 'ADMIN_KLINIK'].includes(role);
   const isKasir = role === 'KASIR';
 
-  const initialTab = searchParams.get('tab') === 'voids' ? 'voids' : 'billings';
-  const [activeTab, setActiveTab] = useState<'billings' | 'voids'>(initialTab);
+  const tabParam = searchParams.get('tab');
+  const defaultTab: 'billings' | 'voids' =
+    tabParam === 'voids'
+      ? 'voids'
+      : tabParam === 'billings'
+        ? 'billings'
+        : role === 'ADMIN_KLINIK'
+          ? 'voids'
+          : 'billings';
+  const [activeTab, setActiveTab] = useState<'billings' | 'voids'>(defaultTab);
 
   // Billings List State
   const [page, setPage] = useState(1);
@@ -185,7 +194,14 @@ export function BillingsPage() {
   const completedAptsQuery = useQuery({
     queryKey: ['appointments-for-billing'],
     queryFn: () => appointmentsApi.getAll({ status: 'SELESAI', limit: 50 }),
-    enabled: canCreateOrPay && createOpen,
+    enabled: canCreateOrPay,
+    refetchInterval: 20_000,
+  });
+
+  const voidPendingBadgeQuery = useQuery({
+    queryKey: ['void-requests-pending-count'],
+    queryFn: () => billingsApi.getVoidRequests({ status: 'PENDING', limit: 1 }),
+    enabled: canReviewVoid,
   });
 
   const voidRequestsQuery = useQuery({
@@ -252,15 +268,26 @@ export function BillingsPage() {
     }
   }, [searchParams, setSearchParams, canCreateOrPay]);
 
-  // Sync consultFee & rxFee when appointment chosen in create modal
+  // Sync consultFee, rxFee & BPJS info when appointment chosen in create modal
   useEffect(() => {
     if (selectedCreateApt) {
-      setCreateConsultFee(
-        String(Number(selectedCreateApt.doctor.consultFee ?? 150000))
-      );
+      const consultFeeNum = Number(selectedCreateApt.doctor.consultFee ?? 150000);
+      setCreateConsultFee(String(consultFeeNum));
       setApplyRxFee(true);
+
+      if (selectedCreateApt.isBpjs) {
+        setCreateIsBpjs(true);
+        setCreateBpjsNo(
+          selectedCreateApt.bpjsNo || selectedCreateApt.patient.bpjsNo || ''
+        );
+        setCreateBpjsCovered(String(consultFeeNum + selectedAptRxFee));
+      } else {
+        setCreateIsBpjs(false);
+        setCreateBpjsNo('');
+        setCreateBpjsCovered('0');
+      }
     }
-  }, [selectedCreateApt]);
+  }, [selectedCreateApt, selectedAptRxFee]);
 
   // Reset POS inputs when billing detail loads/updates
   useEffect(() => {
@@ -281,6 +308,7 @@ export function BillingsPage() {
     queryClient.invalidateQueries({ queryKey: ['appointments'] });
     queryClient.invalidateQueries({ queryKey: ['appointments-for-billing'] });
     queryClient.invalidateQueries({ queryKey: ['void-requests'] });
+    queryClient.invalidateQueries({ queryKey: ['void-requests-pending-count'] });
     queryClient.invalidateQueries({ queryKey: ['sidebar-badge-voids'] });
   };
 
@@ -313,6 +341,39 @@ export function BillingsPage() {
       toast.success(`Invoice ${created.invoiceNumber} berhasil dibuat.`);
       invalidateBillingQueries();
       setCreateOpen(false);
+      setSelectedBillingId(created.id);
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const quickCheckoutMutation = useMutation({
+    mutationFn: async (apt: (typeof unbilledAppointments)[number]) => {
+      const consultFeeNum = Number(apt.doctor.consultFee ?? 150000);
+      const rxItems = apt.medicalRecord?.prescription?.items ?? [];
+      const medFeeNum = rxItems.reduce(
+        (sum, it) => sum + it.quantityDispensed * Number(it.medicine.price),
+        0
+      );
+      const isAptBpjs = Boolean(apt.isBpjs);
+      const aptBpjsNo = apt.bpjsNo || apt.patient.bpjsNo || undefined;
+      const bpjsCovered = isAptBpjs ? consultFeeNum + medFeeNum : undefined;
+
+      const created = await billingsApi.create({
+        appointmentId: apt.id,
+        consultFee: consultFeeNum,
+        isBpjs: isAptBpjs,
+        bpjsNo: isAptBpjs ? aptBpjsNo : undefined,
+        bpjsCoveredAmount: bpjsCovered,
+      });
+
+      if (medFeeNum > 0) {
+        return billingsApi.updateMedicineFee(created.id, medFeeNum);
+      }
+      return created;
+    },
+    onSuccess: (created) => {
+      toast.success(`Invoice ${created.invoiceNumber} siap dibayar!`);
+      invalidateBillingQueries();
       setSelectedBillingId(created.id);
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
@@ -497,12 +558,28 @@ export function BillingsPage() {
 
   const voidRequests = voidRequestsQuery.data?.data ?? [];
   const voidPagination = voidRequestsQuery.data?.pagination;
+  const pendingVoidCount = voidPendingBadgeQuery.data?.pagination?.total ?? 0;
+
+  const handleTabChange = (nextTab: 'billings' | 'voids') => {
+    setActiveTab(nextTab);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('tab', nextTab);
+    setSearchParams(nextParams, { replace: true });
+  };
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Kasir POS &amp; Manajemen Tagihan"
-        description="Buat invoice pasien, terima pembayaran multi-metode/cicilan, cetak PDF, dan kelola pengajuan void."
+        title={
+          role === 'ADMIN_KLINIK'
+            ? 'Persetujuan Void & Riwayat Tagihan'
+            : 'Kasir POS & Manajemen Tagihan'
+        }
+        description={
+          role === 'ADMIN_KLINIK'
+            ? 'Tinjau pengajuan pembatalan (void) pembayaran dari kasir serta pantau riwayat transaksi klinik.'
+            : 'Buat invoice pasien, terima pembayaran multi-metode/cicilan, cetak PDF, dan kelola pengajuan void.'
+        }
         actions={
           canCreateOrPay && (
             <Button onClick={() => setCreateOpen(true)}>
@@ -515,7 +592,7 @@ export function BillingsPage() {
 
       <Tabs
         value={activeTab}
-        onValueChange={(v) => setActiveTab(v as 'billings' | 'voids')}
+        onValueChange={(v) => handleTabChange(v as 'billings' | 'voids')}
       >
         <TabsList>
           <TabsTrigger value="billings">
@@ -525,11 +602,74 @@ export function BillingsPage() {
           <TabsTrigger value="voids">
             <ShieldAlert className="h-4 w-4" />
             Pengajuan Void Pembayaran
+            {pendingVoidCount > 0 && (
+              <span className="ml-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-100 px-1.5 text-[11px] font-bold text-rose-700 tabular-nums">
+                {pendingVoidCount}
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
 
         {/* TAB 1: BILLINGS */}
         <TabsContent value="billings" className="space-y-4">
+          {!canCreateOrPay && (
+            <ReadOnlyBanner message="Pembuatan tagihan baru dan penerimaan pembayaran dilakukan oleh Kasir. Gunakan tab Pengajuan Void Pembayaran untuk menyetujui atau menolak pembatalan transaksi." />
+          )}
+          {canCreateOrPay && unbilledAppointments.length > 0 && (
+            <Card className="border-cyan-200 bg-gradient-to-r from-cyan-50/60 to-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Banknote className="h-4 w-4 text-cyan-700" />
+                  <p className="text-sm font-bold text-cyan-950">
+                    Siap Bayar — Kunjungan Selesai Belum Ditagih ({unbilledAppointments.length})
+                  </p>
+                </div>
+                <span className="text-xs text-slate-500">
+                  Klik 1x untuk buat invoice otomatis + buka kasir POS
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
+                {unbilledAppointments.slice(0, 6).map((apt) => {
+                  const consultFeeNum = Number(apt.doctor.consultFee ?? 150000);
+                  const medFeeNum = (apt.medicalRecord?.prescription?.items ?? []).reduce(
+                    (s, it) => s + it.quantityDispensed * Number(it.medicine.price),
+                    0
+                  );
+                  const estTotal = consultFeeNum + medFeeNum;
+                  return (
+                    <div
+                      key={apt.id}
+                      className="rounded-xl border border-slate-200 bg-white p-3 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {apt.patient.user.name}
+                          </p>
+                          {apt.isBpjs && (
+                            <Badge variant="success" className="text-[10px]">
+                              BPJS
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {apt.patient.medicalRecordNo} • Est. {formatRupiah(estTotal)}
+                        </p>
+                      </div>
+                      <Button
+                        size="sm"
+                        disabled={quickCheckoutMutation.isPending}
+                        onClick={() => quickCheckoutMutation.mutate(apt)}
+                      >
+                        Proses Bayar
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           <Card className="p-4">
             <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
               <div className="relative sm:col-span-2">

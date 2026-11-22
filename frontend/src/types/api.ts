@@ -1,6 +1,7 @@
 export type Role =
   | 'SUPER_ADMIN'
   | 'ADMIN_KLINIK'
+  | 'PERAWAT'
   | 'DOKTER'
   | 'APOTEKER'
   | 'KASIR'
@@ -208,9 +209,62 @@ export interface Patient {
   }>;
 }
 
+export interface Triage {
+  id: string;
+  bloodPressure?: string | null;
+  heartRate?: number | null;
+  respiratoryRate?: number | null;
+  temperature?: number | null;
+  spo2?: number | null;
+  weight?: number | null;
+  height?: number | null;
+  chiefComplaint?: string | null;
+  allergyNotes?: string | null;
+  triageNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  nurse?: {
+    id: string;
+    name: string;
+  } | null;
+}
+
+export interface ClinicalTemplateItem {
+  medicineId: string;
+  quantity: number;
+  dosage: string;
+  notes?: string | null;
+}
+
+export interface ClinicalTemplate {
+  id: string;
+  doctorId?: string | null;
+  name: string;
+  category?: string | null;
+  icd10Code?: string | null;
+  icd10Display?: string | null;
+  diagnosis: string;
+  subjective?: string | null;
+  objective?: string | null;
+  plan?: string | null;
+  notes?: string | null;
+  dischargeStatus?: string | null;
+  items: ClinicalTemplateItem[];
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  doctor?: {
+    id: string;
+    user: { name: string };
+  } | null;
+}
+
 export interface MedicalRecord {
   id: string;
   diagnosis: string;
+  subjective?: string | null;
+  objective?: string | null;
+  plan?: string | null;
   icd10Code?: string | null;
   icd10Display?: string | null;
   dischargeStatus?: string | null;
@@ -221,6 +275,9 @@ export interface MedicalRecord {
   satusehatObservationIds?: string[] | null;
   notes?: string | null;
   bloodPressure?: string | null;
+  heartRate?: number | null;
+  respiratoryRate?: number | null;
+  spo2?: number | null;
   weight?: number | null;
   height?: number | null;
   temperature?: number | null;
@@ -283,6 +340,10 @@ export interface Appointment {
   patient: {
     id: string;
     medicalRecordNo: string;
+    dateOfBirth?: string;
+    gender?: Gender;
+    bloodType?: string | null;
+    allergies?: string | null;
     nik?: string | null;
     bpjsNo?: string | null;
     bpjsStatus?: string | null;
@@ -298,13 +359,24 @@ export interface Appointment {
     satusehatPractitionerId?: string | null;
     user: { name: string };
   };
+  triage?: Triage | null;
   medicalRecord?: {
     id: string;
     diagnosis: string;
+    subjective?: string | null;
+    objective?: string | null;
+    plan?: string | null;
     icd10Code?: string | null;
     icd10Display?: string | null;
     dischargeStatus?: string | null;
     satusehatConditionId?: string | null;
+    bloodPressure?: string | null;
+    heartRate?: number | null;
+    respiratoryRate?: number | null;
+    spo2?: number | null;
+    weight?: number | null;
+    height?: number | null;
+    temperature?: number | null;
     createdAt?: string;
     prescription?: {
       id: string;

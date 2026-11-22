@@ -10,7 +10,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { NAV_ITEMS } from '@/components/layout/navigation';
+import { getNavGroupsForRole } from '@/components/layout/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import { useDebounce } from '@/hooks/useDebounce';
 import { patientsApi } from '@/api/patients.api';
@@ -41,11 +41,11 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   }, [open, onOpenChange]);
 
   const role = user?.role ?? 'PASIEN';
-  const navItems = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const navGroups = getNavGroupsForRole(role);
   const queryEnabled = open && debouncedSearch.trim().length >= 2;
 
-  const canSearchPatients = ['SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER'].includes(role);
-  const canSearchMedicines = role !== 'PASIEN';
+  const canSearchPatients = ['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'].includes(role);
+  const canSearchMedicines = ['SUPER_ADMIN', 'APOTEKER', 'DOKTER'].includes(role);
   const canSearchBillings = ['SUPER_ADMIN', 'ADMIN_KLINIK', 'KASIR'].includes(role);
 
   const patientsQuery = useQuery({
@@ -94,25 +94,32 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               Tidak ada hasil yang cocok.
             </Command.Empty>
 
-            <Command.Group heading="Navigasi Menu">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <Command.Item
-                    key={item.to}
-                    value={`${item.label} ${item.group}`}
-                    onSelect={() => goTo(item.to)}
-                    className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-700 cursor-pointer aria-selected:bg-cyan-50 aria-selected:text-cyan-900"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon className="h-4 w-4 text-cyan-600" />
-                      <span className="font-medium">{item.label}</span>
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
-                  </Command.Item>
-                );
-              })}
-            </Command.Group>
+            {navGroups.map((grp) => (
+              <Command.Group key={grp.group} heading={grp.group}>
+                {grp.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <Command.Item
+                      key={`${grp.group}-${item.to}`}
+                      value={`${item.label} ${grp.group} ${item.to}`}
+                      onSelect={() => goTo(item.to)}
+                      className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm text-slate-700 cursor-pointer aria-selected:bg-cyan-50 aria-selected:text-cyan-900"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Icon className="h-4 w-4 text-cyan-600" />
+                        <span className="font-medium">{item.label}</span>
+                        {item.readOnly && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                            Pantau
+                          </span>
+                        )}
+                      </span>
+                      <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+                    </Command.Item>
+                  );
+                })}
+              </Command.Group>
+            ))}
 
             {patientsQuery.data?.data && patientsQuery.data.data.length > 0 && (
               <Command.Group heading="Pasien">

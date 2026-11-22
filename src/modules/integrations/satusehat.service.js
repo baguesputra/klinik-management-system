@@ -586,6 +586,42 @@ export class SatusehatService {
       );
     }
 
+    if (medicalRecord.heartRate) {
+      observations.push(
+        makeBase(
+          '8867-4',
+          'Heart rate',
+          Number(medicalRecord.heartRate),
+          'beats/minute',
+          '/min'
+        )
+      );
+    }
+
+    if (medicalRecord.respiratoryRate) {
+      observations.push(
+        makeBase(
+          '9279-1',
+          'Respiratory rate',
+          Number(medicalRecord.respiratoryRate),
+          'breaths/minute',
+          '/min'
+        )
+      );
+    }
+
+    if (medicalRecord.spo2) {
+      observations.push(
+        makeBase(
+          '59408-5',
+          'Oxygen saturation in Arterial blood by Pulse oximetry',
+          Number(medicalRecord.spo2),
+          '%',
+          '%'
+        )
+      );
+    }
+
     return observations;
   }
 

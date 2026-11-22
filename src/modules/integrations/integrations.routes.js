@@ -68,7 +68,7 @@ router.post(
 // ── Poli Management ─────────────────────────────────────
 router.get(
   '/polis',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN'),
   integrationsController.getPolis.bind(integrationsController)
 );
 
@@ -150,7 +150,7 @@ router.post(
 // ── BPJS PCare & Antrean FKTP ───────────────────────────
 router.post(
   '/bpjs/peserta',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'KASIR'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'KASIR'),
   validate(checkPesertaSchema),
   integrationsController.checkPeserta.bind(integrationsController)
 );

@@ -143,15 +143,25 @@ export class PatientsService {
   // ── Create Patient ────────────────────────────────────
   async create(data) {
     const {
-      name, email, phone,
+      name, phone,
       dateOfBirth, gender, address,
       bloodType, allergies, emergencyContact,
       nik, bpjsNo, bpjsClass, bpjsStatus, bpjsProviderName,
     } = data;
 
-    // Cek email sudah terdaftar
-    const existing = await prisma.user.findUnique({ where: { email } });
-    if (existing) throw ApiError.conflict('Email already registered');
+    const providedEmail =
+      typeof data.email === 'string' && data.email.trim() !== ''
+        ? data.email.trim().toLowerCase()
+        : null;
+
+    if (providedEmail) {
+      const existing = await prisma.user.findUnique({ where: { email: providedEmail } });
+      if (existing) throw ApiError.conflict('Email already registered');
+    }
+
+    const resolvedEmail =
+      providedEmail ||
+      `pasien-${Date.now()}-${Math.random().toString(36).slice(2, 6)}@pasien.klinik.local`;
 
     if (nik) {
       const nikConflict = await prisma.patient.findUnique({ where: { nik } });
@@ -167,7 +177,7 @@ export class PatientsService {
       const user = await tx.user.create({
         data: {
           name,
-          email,
+          email: resolvedEmail,
           password: hashedPassword,
           phone,
           role: 'PASIEN',
@@ -269,6 +279,9 @@ export class PatientsService {
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
         icd10Code: true,
         icd10Display: true,
         dischargeStatus: true,
@@ -279,6 +292,9 @@ export class PatientsService {
         satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,
@@ -355,6 +371,9 @@ export class PatientsService {
         patientId,
         appointmentId: data.appointmentId,
         diagnosis: data.diagnosis,
+        subjective: data.subjective || null,
+        objective: data.objective || null,
+        plan: data.plan || null,
         icd10Code: data.icd10Code || null,
         icd10Display: data.icd10Display || null,
         dischargeStatus: data.dischargeStatus || null,
@@ -362,14 +381,20 @@ export class PatientsService {
         referralPoli: data.referralPoli || null,
         referralReason: data.referralReason || null,
         notes: data.notes,
-        bloodPressure: data.bloodPressure,
-        weight: data.weight,
-        height: data.height,
-        temperature: data.temperature,
+        bloodPressure: data.bloodPressure || null,
+        heartRate: data.heartRate ?? null,
+        respiratoryRate: data.respiratoryRate ?? null,
+        spo2: data.spo2 ?? null,
+        weight: data.weight ?? null,
+        height: data.height ?? null,
+        temperature: data.temperature ?? null,
       },
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
         icd10Code: true,
         icd10Display: true,
         dischargeStatus: true,
@@ -380,6 +405,9 @@ export class PatientsService {
         satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,
@@ -411,6 +439,9 @@ export class PatientsService {
       select: {
         id: true,
         diagnosis: true,
+        subjective: true,
+        objective: true,
+        plan: true,
         icd10Code: true,
         icd10Display: true,
         dischargeStatus: true,
@@ -421,6 +452,9 @@ export class PatientsService {
         satusehatObservationIds: true,
         notes: true,
         bloodPressure: true,
+        heartRate: true,
+        respiratoryRate: true,
+        spo2: true,
         weight: true,
         height: true,
         temperature: true,

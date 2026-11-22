@@ -23,6 +23,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useAuthStore } from '@/stores/auth.store';
 import type { DayOfWeek, Doctor, DoctorSchedule } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { AppointmentStatusBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -354,6 +355,10 @@ export function DoctorsPage() {
           </div>
         }
       />
+
+      {!isSuperAdmin && user?.role !== 'PASIEN' && (
+        <ReadOnlyBanner message="Daftar ini bersifat referensi jadwal praktek. Penambahan dokter dan perubahan jadwal hanya dikelola oleh Super Admin." />
+      )}
 
       {/* Search Bar */}
       <Card className="p-4">

@@ -25,6 +25,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Medicine, StockMutationType } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { StatCard } from '@/components/shared/StatCard';
 import { StockMutationBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
@@ -395,6 +396,10 @@ export function MedicinesPage() {
           )
         }
       />
+
+      {!canManage && (
+        <ReadOnlyBanner message="Anda melihat katalog obat dalam mode baca saja. Penambahan obat dan mutasi stok dikelola oleh Apoteker atau Super Admin." />
+      )}
 
       {/* Interactive Alert KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">

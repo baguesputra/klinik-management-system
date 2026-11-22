@@ -1,5 +1,12 @@
-import { CalendarDays, LogOut, Menu, Search, User as UserIcon } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import {
+  CalendarDays,
+  ChevronRight,
+  LogOut,
+  Menu,
+  Search,
+  User as UserIcon,
+} from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { RoleBadge } from '@/components/shared/StatusBadge';
@@ -12,6 +19,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { resolveBreadcrumb } from '@/components/layout/navigation';
 import { useAuthStore } from '@/stores/auth.store';
 import { authApi } from '@/api/auth.api';
 
@@ -22,7 +30,10 @@ interface TopbarProps {
 
 export function Topbar({ onOpenMobileMenu, onOpenCommand }: TopbarProps) {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, logout } = useAuthStore();
+  const role = user?.role ?? 'PASIEN';
+  const crumb = resolveBreadcrumb(location.pathname, role);
 
   const todayFormatted = new Date().toLocaleDateString('id-ID', {
     weekday: 'long',
@@ -57,34 +68,50 @@ export function Topbar({ onOpenMobileMenu, onOpenCommand }: TopbarProps) {
           type="button"
           variant="ghost"
           size="icon"
-          className="lg:hidden"
+          className="lg:hidden shrink-0"
           onClick={onOpenMobileMenu}
           aria-label="Buka menu navigasi"
         >
           <Menu className="h-5 w-5" />
         </Button>
 
+        {/* Contextual Page Breadcrumb */}
+        <div className="hidden sm:flex items-center gap-1.5 min-w-0">
+          <span className="text-xs font-medium text-slate-400 truncate max-w-36">
+            {crumb.group}
+          </span>
+          <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />
+          <span className="text-sm font-semibold text-slate-800 truncate max-w-48">
+            {crumb.label}
+          </span>
+          {crumb.readOnly && (
+            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 shrink-0">
+              Pantau
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2.5 shrink-0">
         <button
           type="button"
           onClick={onOpenCommand}
-          className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:bg-white cursor-pointer w-48 sm:w-72"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:bg-white cursor-pointer w-40 sm:w-56"
         >
           <Search className="h-4 w-4 text-slate-400 shrink-0" />
-          <span className="truncate flex-1 text-left">Pencarian cepat...</span>
+          <span className="truncate flex-1 text-left">Pencarian...</span>
           <kbd className="hidden sm:inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
             Ctrl K
           </kbd>
         </button>
-      </div>
 
-      <div className="flex items-center gap-3 shrink-0">
-        <div className="hidden md:flex items-center gap-2 text-xs font-medium text-slate-500 bg-slate-100/70 px-3 py-1.5 rounded-lg">
+        <div className="hidden xl:flex items-center gap-2 text-xs font-medium text-slate-500 bg-slate-100/70 px-3 py-1.5 rounded-lg">
           <CalendarDays className="h-3.5 w-3.5 text-cyan-600" />
           <span>{todayFormatted}</span>
         </div>
 
         {user && (
-          <div className="hidden sm:block">
+          <div className="hidden md:block">
             <RoleBadge role={user.role} />
           </div>
         )}
@@ -101,7 +128,7 @@ export function Topbar({ onOpenMobileMenu, onOpenCommand }: TopbarProps) {
                 )}
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
-              <span className="hidden md:inline max-w-32 truncate text-sm font-semibold text-slate-700">
+              <span className="hidden lg:inline max-w-32 truncate text-sm font-semibold text-slate-700">
                 {user?.name}
               </span>
             </button>

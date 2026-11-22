@@ -13,6 +13,7 @@ datasource db {
 enum Role {
   SUPER_ADMIN
   ADMIN_KLINIK
+  PERAWAT
   DOKTER
   APOTEKER
   KASIR
@@ -116,6 +117,7 @@ model User {
   doctor        Doctor?
   patient       Patient?
   auditLogs     AuditLog[]
+  triages       Triage[]             @relation("NurseTriages")
   kasirPayments Payment[]            @relation("KasirPayments")
   voidRequests  PaymentVoidRequest[] @relation("VoidRequester")
   voidReviews   PaymentVoidRequest[] @relation("VoidReviewer")
@@ -150,9 +152,10 @@ model Doctor {
   poliId                   String?
   satusehatPractitionerId  String?
   bpjsDoctorCode           String?
-  user                     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  poli                     Poli?         @relation(fields: [poliId], references: [id])
+  user                     User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  poli                     Poli?              @relation(fields: [poliId], references: [id])
   appointments             Appointment[]
+  clinicalTemplates        ClinicalTemplate[]
 
   @@map("doctors")
 }
@@ -204,10 +207,34 @@ model Appointment {
   patient       Patient        @relation(fields: [patientId], references: [id])
   doctor        Doctor         @relation(fields: [doctorId], references: [id])
   poli          Poli?          @relation(fields: [poliId], references: [id])
+  triage        Triage?
   medicalRecord MedicalRecord?
   billing       Billing?
 
   @@map("appointments")
+}
+
+model Triage {
+  id             String   @id @default(uuid())
+  appointmentId  String   @unique
+  nurseId        String
+  bloodPressure  String?
+  heartRate      Int?
+  respiratoryRate Int?
+  temperature    Float?
+  spo2           Int?
+  weight         Float?
+  height         Float?
+  chiefComplaint String?
+  allergyNotes   String?
+  triageNotes    String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  nurse       User        @relation("NurseTriages", fields: [nurseId], references: [id])
+
+  @@map("triages")
 }
 
 model MedicalRecord {
@@ -215,6 +242,9 @@ model MedicalRecord {
   patientId               String
   appointmentId           String   @unique
   diagnosis               String
+  subjective              String?
+  objective               String?
+  plan                    String?
   icd10Code               String?
   icd10Display            String?
   dischargeStatus         String?
@@ -225,6 +255,9 @@ model MedicalRecord {
   satusehatObservationIds Json?
   notes                   String?
   bloodPressure           String?
+  heartRate               Int?
+  respiratoryRate         Int?
+  spo2                    Int?
   weight                  Float?
   height                  Float?
   temperature             Float?
@@ -235,6 +268,29 @@ model MedicalRecord {
   prescription Prescription?
 
   @@map("medical_records")
+}
+
+model ClinicalTemplate {
+  id              String   @id @default(uuid())
+  doctorId        String?
+  name            String
+  category        String?
+  icd10Code       String?
+  icd10Display    String?
+  diagnosis       String
+  subjective      String?
+  objective       String?
+  plan            String?
+  notes           String?
+  dischargeStatus String?  @default("3")
+  items           Json     @default("[]")
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  doctor Doctor? @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@map("clinical_templates")
 }
 
 model Medicine {

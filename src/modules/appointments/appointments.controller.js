@@ -61,6 +61,38 @@ export class AppointmentsController {
     } catch (err) { next(err); }
   }
 
+  async quickCheckIn(req, res, next) {
+    try {
+      const result = await appointmentsService.quickCheckIn(req.body);
+      await integrationsService.triggerAutoSyncAfterAppointment(result.appointment.id);
+      const refreshed = await appointmentsService.getById(
+        result.appointment.id,
+        req.user.id,
+        req.user.role
+      );
+      return ApiResponse.created(
+        res,
+        {
+          appointment: refreshed,
+          isNewPatient: result.isNewPatient,
+          temporaryPassword: result.temporaryPassword,
+        },
+        'Pendaftaran antrean cepat berhasil'
+      );
+    } catch (err) { next(err); }
+  }
+
+  async saveTriage(req, res, next) {
+    try {
+      const updated = await appointmentsService.saveTriage(
+        req.params.id,
+        req.body,
+        req.user.id
+      );
+      return ApiResponse.success(res, updated, 'Data triage perawat berhasil disimpan');
+    } catch (err) { next(err); }
+  }
+
   async updateStatus(req, res, next) {
     try {
       const appointment = await appointmentsService.updateStatus(

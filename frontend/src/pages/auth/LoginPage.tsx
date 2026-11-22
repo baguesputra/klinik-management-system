@@ -34,6 +34,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 const DEMO_ACCOUNTS = [
   { role: 'Super Admin', email: 'superadmin@klinik.com', pass: 'SuperAdmin123' },
   { role: 'Admin Klinik', email: 'admin@klinik.com', pass: 'Admin1234' },
+  { role: 'Perawat', email: 'perawat@klinik.com', pass: 'Perawat1234' },
   { role: 'Dokter', email: 'dr.budi@klinik.com', pass: 'Dokter1234' },
   { role: 'Apoteker', email: 'apoteker@klinik.com', pass: 'Apoteker1234' },
   { role: 'Kasir', email: 'kasir@klinik.com', pass: 'Kasir1234' },

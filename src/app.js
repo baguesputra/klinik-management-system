@@ -14,6 +14,7 @@ import medicinesRoutes from './modules/medicines/medicines.routes.js';
 import prescriptionsRoutes from './modules/prescriptions/prescriptions.routes.js';
 import billingsRoutes from './modules/billings/billings.routes.js';
 import integrationsRoutes from './modules/integrations/integrations.routes.js';
+import clinicalTemplatesRoutes from './modules/clinical-templates/clinicalTemplates.routes.js';
 import { globalLimiter } from './middlewares/rateLimiter.js';
 import { env } from './config/env.js';
 import swaggerUi from 'swagger-ui-express';
@@ -226,6 +227,7 @@ v1Router.use('/medicines', medicinesRoutes);
 v1Router.use('/prescriptions', prescriptionsRoutes);
 v1Router.use('/billings', billingsRoutes);
 v1Router.use('/integrations', integrationsRoutes);
+v1Router.use('/clinical-templates', clinicalTemplatesRoutes);
 
 app.use('/api/v1', v1Router);
 

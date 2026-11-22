@@ -29,6 +29,7 @@ import {
 import { toast } from 'sonner';
 import { integrationsApi } from '@/api/integrations.api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -469,6 +470,13 @@ export function IntegrationsPage() {
           </Button>
         }
       />
+
+      {!isSuperAdmin && (
+        <ReadOnlyBanner
+          title="Mode Operasional Admin"
+          message="Anda dapat memantau log, menjalankan Retry sinkronisasi, dan memakai Simulator BPJS/Antrean. Konfigurasi kredensial API, tes koneksi, dan Master Poli dikelola oleh Super Admin."
+        />
+      )}
 
       {/* Info Banner Simulator vs Live */}
       <Alert variant="info">

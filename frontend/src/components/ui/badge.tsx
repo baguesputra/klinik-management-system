@@ -13,6 +13,7 @@ const badgeVariants = cva(
         warning: 'border-amber-200 bg-amber-50 text-amber-700',
         destructive: 'border-rose-200 bg-rose-50 text-rose-700',
         indigo: 'border-indigo-200 bg-indigo-50 text-indigo-700',
+        teal: 'border-teal-200 bg-teal-50 text-teal-700',
         purple: 'border-purple-200 bg-purple-50 text-purple-700',
         outline: 'border-slate-200 bg-white text-slate-700',
       },

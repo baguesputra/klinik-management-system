@@ -34,18 +34,18 @@ router.post(
 );
 
 // @route   GET /api/patients
-// @access  SUPER_ADMIN, ADMIN_KLINIK, DOKTER
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER
 router.get(
   '/',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
   patientsController.getAll.bind(patientsController)
 );
 
 // @route   GET /api/patients/:id
-// @access  SUPER_ADMIN, ADMIN_KLINIK, DOKTER, PASIEN (own)
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER, PASIEN (own)
 router.get(
   '/:id',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'PASIEN'),
   patientsController.getById.bind(patientsController)
 );
 
@@ -59,27 +59,27 @@ router.post(
 );
 
 // @route   PATCH /api/patients/:id
-// @access  ADMIN_KLINIK, SUPER_ADMIN, PASIEN (own)
+// @access  ADMIN_KLINIK, SUPER_ADMIN, PERAWAT, PASIEN (own)
 router.patch(
   '/:id',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'PASIEN'),
   validate(updatePatientSchema),
   patientsController.update.bind(patientsController)
 );
 
 // @route   GET /api/patients/:id/medical-records
-// @access  DOKTER, ADMIN_KLINIK, SUPER_ADMIN, PASIEN (own)
+// @access  DOKTER, PERAWAT, ADMIN_KLINIK, SUPER_ADMIN, PASIEN (own)
 router.get(
   '/:id/medical-records',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'PASIEN'),
   patientsController.getMedicalRecords.bind(patientsController)
 );
 
 // @route   GET /api/patients/:id/medical-records/:recordId
-// @access  DOKTER, ADMIN_KLINIK, SUPER_ADMIN, PASIEN (own)
+// @access  DOKTER, PERAWAT, ADMIN_KLINIK, SUPER_ADMIN, PASIEN (own)
 router.get(
   '/:id/medical-records/:recordId',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'PASIEN'),
   patientsController.getMedicalRecordById.bind(patientsController)
 );
 

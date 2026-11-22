@@ -24,6 +24,8 @@ import { PrescriptionsPage } from '@/pages/prescriptions/PrescriptionsPage';
 import { BillingsPage } from '@/pages/billings/BillingsPage';
 import { ReportsPage } from '@/pages/reports/ReportsPage';
 import { IntegrationsPage } from '@/pages/integrations/IntegrationsPage';
+import { QuickCheckInPage } from '@/pages/frontdesk/QuickCheckInPage';
+import { TriageWorkbenchPage } from '@/pages/triage/TriageWorkbenchPage';
 import {
   PatientAppointmentsView,
   PatientBillingsView,
@@ -79,7 +81,7 @@ export function App() {
                 path="/patients"
                 element={
                   <RoleGuard
-                    allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER']}
+                    allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER']}
                   >
                     <PatientsPage />
                   </RoleGuard>
@@ -89,9 +91,27 @@ export function App() {
                 path="/patients/:id"
                 element={
                   <RoleGuard
-                    allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER']}
+                    allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER']}
                   >
                     <PatientDetailPage />
+                  </RoleGuard>
+                }
+              />
+
+              <Route
+                path="/quick-checkin"
+                element={
+                  <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK']}>
+                    <QuickCheckInPage />
+                  </RoleGuard>
+                }
+              />
+
+              <Route
+                path="/triage"
+                element={
+                  <RoleGuard allowedRoles={['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER']}>
+                    <TriageWorkbenchPage />
                   </RoleGuard>
                 }
               />
@@ -103,11 +123,21 @@ export function App() {
                     allowedRoles={[
                       'SUPER_ADMIN',
                       'ADMIN_KLINIK',
+                      'PERAWAT',
                       'DOKTER',
                       'KASIR',
                     ]}
                   >
                     <AppointmentsPage />
+                  </RoleGuard>
+                }
+              />
+
+              <Route
+                path="/doctor-workbench"
+                element={
+                  <RoleGuard allowedRoles={['DOKTER']}>
+                    <ConsultationPage />
                   </RoleGuard>
                 }
               />

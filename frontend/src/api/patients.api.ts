@@ -54,7 +54,7 @@ export const patientsApi = {
 
   create: async (payload: {
     name: string;
-    email: string;
+    email?: string;
     password?: string;
     phone?: string;
     dateOfBirth: string;
@@ -111,6 +111,9 @@ export const patientsApi = {
     payload: {
       appointmentId: string;
       diagnosis: string;
+      subjective?: string;
+      objective?: string;
+      plan?: string;
       icd10Code?: string;
       icd10Display?: string;
       dischargeStatus?: string;
@@ -119,6 +122,9 @@ export const patientsApi = {
       referralReason?: string;
       notes?: string;
       bloodPressure?: string;
+      heartRate?: number;
+      respiratoryRate?: number;
+      spo2?: number;
       weight?: number;
       height?: number;
       temperature?: number;

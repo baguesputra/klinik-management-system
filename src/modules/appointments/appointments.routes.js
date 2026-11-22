@@ -8,6 +8,8 @@ import {
   createAppointmentSchema,
   createMyAppointmentSchema,
   updateStatusSchema,
+  quickCheckInSchema,
+  triageSchema,
 } from './appointments.validator.js';
 
 const router = Router();
@@ -32,19 +34,37 @@ router.post(
 );
 
 // @route   GET /api/appointments
-// @access  SUPER_ADMIN, ADMIN_KLINIK, DOKTER, KASIR
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER, KASIR
 router.get(
   '/',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'KASIR'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'KASIR'),
   appointmentsController.getAll.bind(appointmentsController)
 );
 
+// @route   POST /api/appointments/quick-checkin
+// @access  SUPER_ADMIN, ADMIN_KLINIK
+router.post(
+  '/quick-checkin',
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK'),
+  validate(quickCheckInSchema),
+  appointmentsController.quickCheckIn.bind(appointmentsController)
+);
+
 // @route   GET /api/appointments/:id
-// @access  SUPER_ADMIN, ADMIN_KLINIK, DOKTER, KASIR, PASIEN
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER, KASIR, PASIEN
 router.get(
   '/:id',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'KASIR', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'KASIR', 'PASIEN'),
   appointmentsController.getById.bind(appointmentsController)
+);
+
+// @route   PUT /api/appointments/:id/triage
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER
+router.put(
+  '/:id/triage',
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
+  validate(triageSchema),
+  appointmentsController.saveTriage.bind(appointmentsController)
 );
 
 // @route   POST /api/appointments
@@ -57,10 +77,10 @@ router.post(
 );
 
 // @route   PATCH /api/appointments/:id/status
-// @access  ADMIN_KLINIK, DOKTER
+// @access  ADMIN_KLINIK, PERAWAT, DOKTER
 router.patch(
   '/:id/status',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
   validate(updateStatusSchema),
   appointmentsController.updateStatus.bind(appointmentsController)
 );

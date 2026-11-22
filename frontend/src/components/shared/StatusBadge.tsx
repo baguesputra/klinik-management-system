@@ -20,10 +20,11 @@ import type {
 
 const ROLE_VARIANT: Record<
   Role,
-  'purple' | 'indigo' | 'default' | 'success' | 'warning' | 'secondary'
+  'purple' | 'indigo' | 'teal' | 'default' | 'success' | 'warning' | 'secondary'
 > = {
   SUPER_ADMIN: 'purple',
   ADMIN_KLINIK: 'indigo',
+  PERAWAT: 'teal',
   DOKTER: 'default',
   APOTEKER: 'success',
   KASIR: 'warning',

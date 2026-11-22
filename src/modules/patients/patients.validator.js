@@ -24,7 +24,10 @@ const optionalCleanString = (max = 200) =>
 export const createPatientSchema = z.object({
   // User info
   name: z.string().min(2, 'Name must be at least 2 characters'),
-  email: z.string().email('Invalid email format'),
+  email: z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : v),
+    z.string().email('Invalid email format').optional()
+  ),
   password: z.string().min(8).regex(/[A-Z]/).regex(/[0-9]/).optional(),
   phone: z.string().optional(),
 
@@ -74,6 +77,9 @@ export const updatePatientSchema = z.object({
 export const createMedicalRecordSchema = z.object({
   appointmentId: z.string().uuid('Invalid appointment ID'),
   diagnosis: z.string().min(3, 'Diagnosis is required'),
+  subjective: optionalCleanString(1000),
+  objective: optionalCleanString(1000),
+  plan: optionalCleanString(1000),
   icd10Code: optionalCleanString(20),
   icd10Display: optionalCleanString(250),
   dischargeStatus: optionalCleanString(20),
@@ -81,10 +87,13 @@ export const createMedicalRecordSchema = z.object({
   referralPoli: optionalCleanString(120),
   referralReason: optionalCleanString(500),
   notes: z.string().optional(),
-  bloodPressure: z.string().optional(),
-  weight: z.number().positive().optional(),
-  height: z.number().positive().optional(),
-  temperature: z.number().positive().optional(),
+  bloodPressure: optionalCleanString(30),
+  heartRate: z.number().int().positive().max(250).optional().nullable(),
+  respiratoryRate: z.number().int().positive().max(100).optional().nullable(),
+  spo2: z.number().int().min(50).max(100).optional().nullable(),
+  weight: z.number().positive().optional().nullable(),
+  height: z.number().positive().optional().nullable(),
+  temperature: z.number().positive().optional().nullable(),
 });
 
 export const queryPatientSchema = z.object({

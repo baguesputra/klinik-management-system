@@ -8,6 +8,7 @@ import {
   PackageCheck,
   Play,
   Plus,
+  Printer,
   RefreshCw,
   RotateCcw,
   Trash2,
@@ -22,6 +23,7 @@ import { formatDateTime, formatRupiah } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Prescription, PrescriptionStatus } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { PrescriptionStatusBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -161,6 +163,70 @@ export function PrescriptionsPage() {
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
+
+  const fullDispenseMutation = useMutation({
+    mutationFn: async (rx: Prescription) => {
+      if (rx.status === 'MENUNGGU') {
+        await prescriptionsApi.process(rx.id);
+      }
+      return prescriptionsApi.dispense(
+        rx.id,
+        rx.items.map((it) => ({
+          prescriptionItemId: it.id,
+          quantityDispensed: it.quantity,
+        }))
+      );
+    },
+    onSuccess: () => {
+      toast.success('Seluruh obat berhasil diserahkan penuh & stok otomatis terpotong!');
+      invalidateRxAndStock();
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const printEtiket = (rx: Prescription) => {
+    const win = window.open('', '_blank', 'width=720,height=640');
+    if (!win) {
+      toast.error('Pop-up diblokir browser. Izinkan pop-up untuk mencetak etiket.');
+      return;
+    }
+    const patient = rx.medicalRecord.appointment.patient;
+    const doctor = rx.medicalRecord.appointment.doctor;
+    const labelsHtml = rx.items
+      .map(
+        (it) => `
+        <div style="border:1.5px solid #0f172a;border-radius:8px;padding:12px;margin-bottom:12px;page-break-inside:avoid;">
+          <div style="display:flex;justify-content:space-between;border-bottom:1px dashed #94a3b8;padding-bottom:6px;margin-bottom:8px;font-size:11px;">
+            <strong>KLINIK PRATAMA SEHAT SENTOSA</strong>
+            <span>${new Date().toLocaleDateString('id-ID')}</span>
+          </div>
+          <div style="font-size:12px;margin-bottom:6px;">
+            Pasien: <strong>${patient.user.name}</strong> (${patient.medicalRecordNo})
+          </div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">
+            ${it.medicine.name} — ${it.quantity} ${it.medicine.unit}
+          </div>
+          <div style="font-size:13px;background:#f1f5f9;padding:6px 8px;border-radius:6px;font-weight:600;">
+            Aturan Pakai: ${it.dosage}
+          </div>
+          ${it.notes ? `<div style="font-size:11px;margin-top:4px;color:#334155;">Catatan: ${it.notes}</div>` : ''}
+          <div style="font-size:10px;color:#64748b;margin-top:6px;">Dokter: ${doctor.user.name}</div>
+        </div>`
+      )
+      .join('');
+
+    win.document.write(`
+      <!doctype html>
+      <html>
+        <head><title>Etiket Obat - ${patient.user.name}</title></head>
+        <body style="font-family:sans-serif;padding:16px;color:#0f172a;">
+          ${labelsHtml}
+          <script>window.onload = function() { window.print(); };</script>
+        </body>
+      </html>
+    `);
+    win.document.close();
+  };
 
   const updateMutation = useMutation({
     mutationFn: ({
@@ -318,6 +384,10 @@ export function PrescriptionsPage() {
         }
       />
 
+      {!canDispense && !isDoctor && (
+        <ReadOnlyBanner message="Pemrosesan dan penyerahan resep obat dilakukan oleh Apoteker." />
+      )}
+
       {/* Tabs + Date Filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs
@@ -440,6 +510,16 @@ export function PrescriptionsPage() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => printEtiket(rx)}
+                        title="Cetak Etiket Obat"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        Etiket
+                      </Button>
+
                       {(canDispense || isDoctor) &&
                         ((['MENUNGGU', 'DIPROSES'].includes(rx.status) &&
                           !rx.satusehatMedicationRequestIds?.length) ||
@@ -464,14 +544,27 @@ export function PrescriptionsPage() {
                         )}
 
                       {canDispense && rx.status === 'MENUNGGU' && (
-                        <Button
-                          size="sm"
-                          onClick={() => processMutation.mutate(rx.id)}
-                          disabled={processMutation.isPending}
-                        >
-                          <Play className="h-3.5 w-3.5" />
-                          Proses Resep
-                        </Button>
+                        <>
+                          {rx.items.every((it) => it.medicine.stock >= it.quantity) && (
+                            <Button
+                              size="sm"
+                              variant="success"
+                              onClick={() => fullDispenseMutation.mutate(rx)}
+                              disabled={fullDispenseMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Serahkan Penuh (1-Klik)
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            onClick={() => processMutation.mutate(rx.id)}
+                            disabled={processMutation.isPending}
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                            Proses Resep
+                          </Button>
+                        </>
                       )}
 
                       {canDispense && rx.status === 'DIPROSES' && (
@@ -485,13 +578,23 @@ export function PrescriptionsPage() {
                             <RotateCcw className="h-3.5 w-3.5" />
                             Kembalikan
                           </Button>
+                          {rx.items.every((it) => it.medicine.stock >= it.quantity) && (
+                            <Button
+                              size="sm"
+                              onClick={() => fullDispenseMutation.mutate(rx)}
+                              disabled={fullDispenseMutation.isPending}
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              Serahkan Penuh
+                            </Button>
+                          )}
                           <Button
                             size="sm"
                             variant="success"
                             onClick={() => openDispenseDrawer(rx)}
                           >
                             <PackageCheck className="h-3.5 w-3.5" />
-                            Serahkan Obat
+                            Atur Qty
                           </Button>
                         </>
                       )}

@@ -22,6 +22,7 @@ import { useDebounce } from '@/hooks/useDebounce';
 import { useAuthStore } from '@/stores/auth.store';
 import type { Role, UserItem } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { RoleBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
@@ -67,6 +68,7 @@ import {
 const ROLES: Role[] = [
   'SUPER_ADMIN',
   'ADMIN_KLINIK',
+  'PERAWAT',
   'DOKTER',
   'APOTEKER',
   'KASIR',
@@ -82,7 +84,7 @@ const createUserSchema = z.object({
     .regex(/[A-Z]/, 'Harus mengandung huruf kapital')
     .regex(/[0-9]/, 'Harus mengandung angka'),
   phone: z.string().optional(),
-  role: z.enum(['SUPER_ADMIN', 'ADMIN_KLINIK', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN']),
+  role: z.enum(['SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER', 'APOTEKER', 'KASIR', 'PASIEN']),
 });
 
 const editUserSchema = z.object({
@@ -210,6 +212,10 @@ export function UsersPage() {
           )
         }
       />
+
+      {!isSuperAdmin && (
+        <ReadOnlyBanner message="Penambahan akun, perubahan peran, dan penonaktifan pengguna hanya dapat dilakukan oleh Super Admin." />
+      )}
 
       {/* Filter Bar */}
       <Card className="p-4">
