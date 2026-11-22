@@ -11,6 +11,7 @@ import {
   Receipt,
   RefreshCw,
   Stethoscope,
+  Tv,
   XCircle,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -138,10 +139,27 @@ export function AppointmentsPage() {
 
   const callMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, {
+        status: 'DIPANGGIL',
+        callTarget: isNurse ? 'TRIAGE' : 'POLI',
+      }),
     onSuccess: (apt) => {
       toast.success(
         `Antrian #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`
+      );
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, {
+        callTarget: isNurse ? 'TRIAGE' : 'POLI',
+      }),
+    onSuccess: (apt) => {
+      toast.success(
+        `Panggilan ulang #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dikirim ke TV.`
       );
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
@@ -303,6 +321,13 @@ export function AppointmentsPage() {
             </Button>
             {canBook && (
               <>
+                <Button
+                  variant="outline"
+                  onClick={() => window.open('/display', '_blank', 'noopener,noreferrer')}
+                >
+                  <Tv className="h-4 w-4" />
+                  TV Antrean
+                </Button>
                 <Button variant="outline" onClick={() => navigate('/quick-checkin')}>
                   Loket Cepat
                 </Button>
@@ -600,6 +625,18 @@ export function AppointmentsPage() {
                     >
                       <Megaphone className="h-3.5 w-3.5" />
                       Panggil
+                    </Button>
+                  )}
+
+                  {(canCallOrCancel || isDoctor) && apt.status === 'DIPANGGIL' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => recallMutation.mutate(apt.id)}
+                      disabled={recallMutation.isPending}
+                    >
+                      <Megaphone className="h-3.5 w-3.5" />
+                      Panggil Ulang
                     </Button>
                   )}
 

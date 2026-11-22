@@ -11,6 +11,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  Tv,
   UserCheck,
   UserPlus,
 } from 'lucide-react';
@@ -289,6 +290,13 @@ export function QuickCheckInPage() {
         description={`Walk-in & check-in hari ini (${DAY_LABELS_ID[todayDayKey]}) tanpa pindah halaman antara data pasien dan antrean.`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => window.open('/display', '_blank', 'noopener,noreferrer')}
+            >
+              <Tv className="h-4 w-4" />
+              TV Antrean
+            </Button>
             <Button variant="outline" onClick={() => navigate('/triage')}>
               <Activity className="h-4 w-4" />
               Workbench Triage

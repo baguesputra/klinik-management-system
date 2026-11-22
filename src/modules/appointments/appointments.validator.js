@@ -121,6 +121,11 @@ export const updateStatusSchema = z.object({
     { message: 'Cannot set status back to MENUNGGU' }
   ),
   notes: z.string().max(500).optional(),
+  callTarget: z.enum(['TRIAGE', 'POLI']).optional(),
+});
+
+export const recallAppointmentSchema = z.object({
+  callTarget: z.enum(['TRIAGE', 'POLI']).optional(),
 });
 
 export const queryAppointmentSchema = z.object({

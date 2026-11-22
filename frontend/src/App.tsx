@@ -26,6 +26,7 @@ import { ReportsPage } from '@/pages/reports/ReportsPage';
 import { IntegrationsPage } from '@/pages/integrations/IntegrationsPage';
 import { QuickCheckInPage } from '@/pages/frontdesk/QuickCheckInPage';
 import { TriageWorkbenchPage } from '@/pages/triage/TriageWorkbenchPage';
+import { QueueDisplayPage } from '@/pages/display/QueueDisplayPage';
 import {
   PatientAppointmentsView,
   PatientBillingsView,
@@ -49,6 +50,9 @@ export function App() {
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <Routes>
+          {/* Public TV Display Antrean (tanpa login) */}
+          <Route path="/display" element={<QueueDisplayPage />} />
+
           {/* Guest / Auth Routes */}
           <Route element={<GuestOnlyRoute />}>
             <Route path="/login" element={<LoginPage />} />

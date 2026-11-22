@@ -220,9 +220,25 @@ export function TriageWorkbenchPage() {
 
   const callMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, {
+        status: 'DIPANGGIL',
+        callTarget: 'TRIAGE',
+      }),
     onSuccess: (apt) => {
       toast.success(`Antrian #${String(apt.queueNumber).padStart(2, '0')} dipanggil ke ruang periksa.`);
+      queryClient.invalidateQueries({ queryKey: ['triage-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'TRIAGE' }),
+    onSuccess: (apt) => {
+      toast.success(
+        `Panggilan ulang #${String(apt.queueNumber).padStart(2, '0')} dikirim ke TV Antrean.`
+      );
       queryClient.invalidateQueries({ queryKey: ['triage-queue'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
@@ -439,6 +455,17 @@ export function TriageWorkbenchPage() {
                     >
                       <Megaphone className="h-3.5 w-3.5" />
                       Panggil Pasien
+                    </Button>
+                  )}
+                  {selectedApt.status === 'DIPANGGIL' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={recallMutation.isPending}
+                      onClick={() => recallMutation.mutate(selectedApt.id)}
+                    >
+                      <Megaphone className="h-3.5 w-3.5" />
+                      Panggil Ulang
                     </Button>
                   )}
                 </div>

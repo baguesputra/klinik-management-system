@@ -10,6 +10,7 @@ import {
   updateStatusSchema,
   quickCheckInSchema,
   triageSchema,
+  recallAppointmentSchema,
 } from './appointments.validator.js';
 
 const router = Router();
@@ -83,6 +84,15 @@ router.patch(
   authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
   validate(updateStatusSchema),
   appointmentsController.updateStatus.bind(appointmentsController)
+);
+
+// @route   POST /api/appointments/:id/recall
+// @access  SUPER_ADMIN, ADMIN_KLINIK, PERAWAT, DOKTER
+router.post(
+  '/:id/recall',
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'PERAWAT', 'DOKTER'),
+  validate(recallAppointmentSchema),
+  appointmentsController.recall.bind(appointmentsController)
 );
 
 // @route   DELETE /api/appointments/:id

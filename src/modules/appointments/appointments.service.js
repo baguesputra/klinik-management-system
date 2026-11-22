@@ -19,6 +19,9 @@ const appointmentSelect = {
   pcareRegistrationNo: true,
   pcareVisitNo: true,
   satusehatEncounterId: true,
+  calledAt: true,
+  callCount: true,
+  callTarget: true,
   createdAt: true,
   poli: {
     select: {
@@ -524,11 +527,55 @@ export class AppointmentsService {
       }
     }
 
+    const resolvedCallTarget =
+      data.callTarget || (requesterRole === 'PERAWAT' ? 'TRIAGE' : 'POLI');
+
     return prisma.appointment.update({
       where: { id },
       data: {
         status: data.status,
         ...(data.notes !== undefined && { notes: data.notes }),
+        ...(data.status === 'DIPANGGIL' && {
+          calledAt: new Date(),
+          callCount: { increment: 1 },
+          callTarget: resolvedCallTarget,
+        }),
+      },
+      select: appointmentSelect,
+    });
+  }
+
+  // ── Recall (Panggil Ulang ke Layar TV) ────────────────
+  async recall(id, data, requesterId, requesterRole) {
+    const appointment = await this.getById(id);
+
+    if (['SELESAI', 'DIBATALKAN'].includes(appointment.status)) {
+      throw ApiError.badRequest(
+        `Tidak dapat memanggil ulang kunjungan berstatus ${appointment.status}`
+      );
+    }
+
+    if (requesterRole === 'DOKTER') {
+      const doctor = await prisma.doctor.findUnique({
+        where: { userId: requesterId },
+      });
+      if (!doctor || doctor.id !== appointment.doctor.id) {
+        throw ApiError.forbidden("Cannot recall other doctor's appointment");
+      }
+    }
+
+    const resolvedTarget =
+      data?.callTarget ||
+      appointment.callTarget ||
+      (requesterRole === 'PERAWAT' ? 'TRIAGE' : 'POLI');
+
+    return prisma.appointment.update({
+      where: { id },
+      data: {
+        status: 'DIPANGGIL',
+        calledAt: new Date(),
+        callCount: { increment: 1 },
+        callTarget: resolvedTarget,
       },
       select: appointmentSelect,
     });

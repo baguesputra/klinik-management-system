@@ -15,6 +15,7 @@ import prescriptionsRoutes from './modules/prescriptions/prescriptions.routes.js
 import billingsRoutes from './modules/billings/billings.routes.js';
 import integrationsRoutes from './modules/integrations/integrations.routes.js';
 import clinicalTemplatesRoutes from './modules/clinical-templates/clinicalTemplates.routes.js';
+import queueDisplayRoutes from './modules/queue-display/queueDisplay.routes.js';
 import { globalLimiter } from './middlewares/rateLimiter.js';
 import { env } from './config/env.js';
 import swaggerUi from 'swagger-ui-express';
@@ -84,6 +85,10 @@ app.use(httpLogger);
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(passport.initialize()); 
+
+// Public TV Queue Display (dikecualikan dari globalLimiter agar SSE TV tidak kena 429)
+app.use('/api/v1/public/queue-display', queueDisplayRoutes);
+
 // Rate limiting
 app.use(globalLimiter);
 

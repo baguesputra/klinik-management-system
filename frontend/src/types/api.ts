@@ -329,6 +329,9 @@ export interface Appointment {
   pcareRegistrationNo?: string | null;
   pcareVisitNo?: string | null;
   satusehatEncounterId?: string | null;
+  calledAt?: string | null;
+  callCount?: number;
+  callTarget?: 'TRIAGE' | 'POLI' | null;
   createdAt: string;
   poli?: {
     id: string;
@@ -711,4 +714,105 @@ export interface AntreanStatusInfo {
   sisaAntrean: number;
   antreanDipanggil: number;
   kuotaJkn: number;
+}
+
+export interface QueueDisplayItem {
+  id: string;
+  queueNumber: number;
+  displayCode: string;
+  maskedName: string;
+  status: AppointmentStatus;
+  isBpjs: boolean;
+  hasTriage: boolean;
+  poliId?: string | null;
+  poliCode: string;
+  poliName: string;
+  doctorName: string;
+  specialization: string;
+  callTarget: 'TRIAGE' | 'POLI';
+  targetLabel: string;
+  calledAt?: string | null;
+  callCount: number;
+  updatedAt: string;
+}
+
+export interface QueueDisplayPoliSummary {
+  id: string;
+  code: string;
+  name: string;
+  prefix: string;
+  currentCall: QueueDisplayItem | null;
+  nextWaiting: QueueDisplayItem | null;
+  waitingCount: number;
+  calledCount: number;
+  completedCount: number;
+  totalCount: number;
+}
+
+export interface QueueDisplayPharmacyItem {
+  id: string;
+  displayCode: string;
+  maskedName: string;
+  poliName: string;
+  status: PrescriptionStatus;
+  updatedAt: string;
+}
+
+export interface QueueDisplayCallEvent {
+  id: string;
+  queueNumber: number;
+  displayCode: string;
+  maskedName: string;
+  target: 'TRIAGE' | 'POLI';
+  targetLabel: string;
+  poliCode?: string | null;
+  poliName: string;
+  doctorName: string;
+  calledAt: string;
+  callCount: number;
+  isRecall: boolean;
+}
+
+export interface QueueDisplayPharmacyEvent {
+  id: string;
+  displayCode: string;
+  maskedName: string;
+  status: PrescriptionStatus;
+  updatedAt: string;
+}
+
+export interface QueueDisplaySnapshot {
+  clinicName: string;
+  date: string;
+  generatedAt: string;
+  selectedPoliCode: string;
+  availablePolis: Array<{ id: string; code: string; name: string }>;
+  stats: {
+    totalToday: number;
+    waitingTotal: number;
+    calledTotal: number;
+    completedTotal: number;
+  };
+  currentSpotlight: QueueDisplayItem | null;
+  activeCalls: QueueDisplayItem[];
+  upcomingQueue: QueueDisplayItem[];
+  polis: QueueDisplayPoliSummary[];
+  pharmacy: {
+    waitingCount: number;
+    processing: QueueDisplayPharmacyItem[];
+    readyForPickup: QueueDisplayPharmacyItem[];
+  };
+  runningText: string[];
+}
+
+export interface QueueDisplayStreamUpdate {
+  snapshot: QueueDisplaySnapshot;
+  trigger: {
+    type: string;
+    appointmentId?: string;
+    prescriptionId?: string;
+    callEvent?: QueueDisplayCallEvent;
+    pharmacyEvent?: QueueDisplayPharmacyEvent;
+    timestamp: string;
+  };
 }

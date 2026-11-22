@@ -404,10 +404,26 @@ export function ConsultationPage() {
   // ── Mutations ─────────────────────────────────────────
   const callMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, {
+        status: 'DIPANGGIL',
+        callTarget: 'POLI',
+      }),
     onSuccess: (apt) => {
       toast.success(`Antrian #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`);
       setSelectedAptId(apt.id);
+      queryClient.invalidateQueries({ queryKey: ['cockpit-today-queue'] });
+      queryClient.invalidateQueries({ queryKey: ['appointments'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'POLI' }),
+    onSuccess: (apt) => {
+      toast.success(
+        `Panggilan ulang #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dikirim ke TV Antrean.`
+      );
       queryClient.invalidateQueries({ queryKey: ['cockpit-today-queue'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
@@ -494,7 +510,10 @@ export function ConsultationPage() {
         if (nextWaiting) {
           if (nextWaiting.status === 'MENUNGGU') {
             try {
-              await appointmentsApi.updateStatus(nextWaiting.id, { status: 'DIPANGGIL' });
+              await appointmentsApi.updateStatus(nextWaiting.id, {
+                status: 'DIPANGGIL',
+                callTarget: 'POLI',
+              });
             } catch {
               // Abaikan error panggil, tetap buka antrean berikutnya
             }
@@ -757,6 +776,18 @@ export function ConsultationPage() {
               >
                 <Megaphone className="h-3.5 w-3.5" />
                 Panggil #{String(nextWaitingInQueue.queueNumber).padStart(2, '0')}
+              </Button>
+            )}
+            {appointment?.status === 'DIPANGGIL' && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={recallMutation.isPending}
+                onClick={() => recallMutation.mutate(appointment.id)}
+              >
+                <Megaphone className="h-3.5 w-3.5" />
+                Panggil Ulang
               </Button>
             )}
             {appointment?.isBpjs && <Badge variant="success">BPJS JKN</Badge>}

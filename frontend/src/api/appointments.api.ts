@@ -138,10 +138,25 @@ export const appointmentsApi = {
 
   updateStatus: async (
     id: string,
-    payload: { status: 'DIPANGGIL' | 'SELESAI' | 'DIBATALKAN'; notes?: string }
+    payload: {
+      status: 'DIPANGGIL' | 'SELESAI' | 'DIBATALKAN';
+      notes?: string;
+      callTarget?: 'TRIAGE' | 'POLI';
+    }
   ) => {
     const { data } = await api.patch<ApiSuccessResponse<Appointment>>(
       `/appointments/${id}/status`,
+      payload
+    );
+    return data.data;
+  },
+
+  recall: async (
+    id: string,
+    payload: { callTarget?: 'TRIAGE' | 'POLI' } = {}
+  ) => {
+    const { data } = await api.post<ApiSuccessResponse<Appointment>>(
+      `/appointments/${id}/recall`,
       payload
     );
     return data.data;

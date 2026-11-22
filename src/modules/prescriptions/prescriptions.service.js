@@ -20,6 +20,8 @@ const prescriptionSelect = {
         select: {
           id: true,
           date: true,
+          queueNumber: true,
+          poli: { select: { code: true, name: true } },
           patient: {
             select: {
               id: true,

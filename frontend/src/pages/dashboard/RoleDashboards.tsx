@@ -26,6 +26,7 @@ import {
   Server,
   ShieldAlert,
   Stethoscope,
+  Tv,
   UserCheck,
   UserPlus,
   Users,
@@ -89,11 +90,21 @@ export function AdminCommandCenter() {
 
   const callMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL', callTarget: 'POLI' }),
     onSuccess: (apt) => {
       toast.success(`Antrean #${apt.queueNumber} dipanggil.`);
       queryClient.invalidateQueries({ queryKey: ['dash-admin-appointments'] });
       queryClient.invalidateQueries({ queryKey: ['sidebar-badge-triage'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const recallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'POLI' }),
+    onSuccess: (apt) => {
+      toast.success(`Panggilan ulang #${apt.queueNumber} dikirim ke TV Antrean.`);
+      queryClient.invalidateQueries({ queryKey: ['dash-admin-appointments'] });
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
@@ -191,6 +202,13 @@ export function AdminCommandCenter() {
         description={`Admin Klinik • ${DAY_LABELS_ID[todayDayKey]}`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => window.open('/display', '_blank', 'noopener,noreferrer')}
+            >
+              <Tv className="h-4 w-4" />
+              TV Antrean
+            </Button>
             <Button onClick={() => navigate('/quick-checkin')}>
               <UserPlus className="h-4 w-4" />
               Loket Cepat
@@ -319,17 +337,30 @@ export function AdminCommandCenter() {
                     </p>
                   </div>
 
-                  {apt.status === 'MENUNGGU' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={callMutation.isPending}
-                      onClick={() => callMutation.mutate(apt.id)}
-                    >
-                      <Megaphone className="h-3.5 w-3.5" />
-                      Panggil
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {apt.status === 'MENUNGGU' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={callMutation.isPending}
+                        onClick={() => callMutation.mutate(apt.id)}
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        Panggil
+                      </Button>
+                    )}
+                    {apt.status === 'DIPANGGIL' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={recallMutation.isPending}
+                        onClick={() => recallMutation.mutate(apt.id)}
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        Panggil Ulang
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -513,11 +544,21 @@ export function SuperAdminDashboard() {
     queryFn: () => medicinesApi.getAll({ isLowStock: 'true', limit: 5 }),
   });
 
-  const callMutation = useMutation({
+  const saCallMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL', callTarget: 'POLI' }),
     onSuccess: (apt) => {
       toast.success(`Antrean #${apt.queueNumber} dipanggil.`);
+      queryClient.invalidateQueries({ queryKey: ['dash-sa-appointments'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const saRecallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'POLI' }),
+    onSuccess: (apt) => {
+      toast.success(`Panggilan ulang #${apt.queueNumber} dikirim ke TV Antrean.`);
       queryClient.invalidateQueries({ queryKey: ['dash-sa-appointments'] });
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
@@ -563,6 +604,13 @@ export function SuperAdminDashboard() {
         description={`${user?.name ?? ROLE_LABELS.SUPER_ADMIN} • ${DAY_LABELS_ID[todayDayKey]}`}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => window.open('/display', '_blank', 'noopener,noreferrer')}
+            >
+              <Tv className="h-4 w-4" />
+              TV Antrean
+            </Button>
             <Button variant="outline" onClick={() => navigate('/integrations')}>
               <Network className="h-4 w-4" />
               Pusat Integrasi
@@ -766,17 +814,30 @@ export function SuperAdminDashboard() {
                       {apt.doctor.user.name} • {formatDateTime(apt.date)}
                     </p>
                   </div>
-                  {apt.status === 'MENUNGGU' && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={callMutation.isPending}
-                      onClick={() => callMutation.mutate(apt.id)}
-                    >
-                      <Megaphone className="h-3.5 w-3.5" />
-                      Panggil
-                    </Button>
-                  )}
+                  <div className="flex items-center gap-1.5">
+                    {apt.status === 'MENUNGGU' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={saCallMutation.isPending}
+                        onClick={() => saCallMutation.mutate(apt.id)}
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        Panggil
+                      </Button>
+                    )}
+                    {apt.status === 'DIPANGGIL' && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={saRecallMutation.isPending}
+                        onClick={() => saRecallMutation.mutate(apt.id)}
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        Panggil Ulang
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -925,13 +986,23 @@ export function NurseDashboard() {
     queryFn: () => doctorsApi.getAll({ limit: 1 }),
   });
 
-  const callMutation = useMutation({
+  const nurseCallMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL', callTarget: 'TRIAGE' }),
     onSuccess: (apt) => {
       toast.success(`Antrean #${apt.queueNumber} dipanggil.`);
       queryClient.invalidateQueries({ queryKey: ['dash-nurse-appointments'] });
       queryClient.invalidateQueries({ queryKey: ['sidebar-badge-triage'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const nurseRecallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'TRIAGE' }),
+    onSuccess: (apt) => {
+      toast.success(`Panggilan ulang #${apt.queueNumber} dikirim ke TV Antrean.`);
+      queryClient.invalidateQueries({ queryKey: ['dash-nurse-appointments'] });
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
   });
@@ -1060,11 +1131,22 @@ export function NurseDashboard() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={callMutation.isPending}
-                      onClick={() => callMutation.mutate(apt.id)}
+                      disabled={nurseCallMutation.isPending}
+                      onClick={() => nurseCallMutation.mutate(apt.id)}
                     >
                       <Megaphone className="h-3.5 w-3.5" />
                       Panggil
+                    </Button>
+                  )}
+                  {apt.status === 'DIPANGGIL' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={nurseRecallMutation.isPending}
+                      onClick={() => nurseRecallMutation.mutate(apt.id)}
+                    >
+                      <Megaphone className="h-3.5 w-3.5" />
+                      Panggil Ulang
                     </Button>
                   )}
                   {['MENUNGGU', 'DIPANGGIL'].includes(apt.status) && (
@@ -1111,11 +1193,21 @@ export function DoctorDashboard() {
     enabled: Boolean(myDoctorQuery.data?.id),
   });
 
-  const callMutation = useMutation({
+  const doctorCallMutation = useMutation({
     mutationFn: (id: string) =>
-      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL' }),
+      appointmentsApi.updateStatus(id, { status: 'DIPANGGIL', callTarget: 'POLI' }),
     onSuccess: (apt) => {
       toast.success(`Antrean #${apt.queueNumber} dipanggil.`);
+      queryClient.invalidateQueries({ queryKey: ['dash-doctor-appointments'] });
+    },
+    onError: (err) => toast.error(getApiErrorMessage(err)),
+  });
+
+  const doctorRecallMutation = useMutation({
+    mutationFn: (id: string) =>
+      appointmentsApi.recall(id, { callTarget: 'POLI' }),
+    onSuccess: (apt) => {
+      toast.success(`Panggilan ulang #${apt.queueNumber} dikirim ke TV Antrean.`);
       queryClient.invalidateQueries({ queryKey: ['dash-doctor-appointments'] });
     },
     onError: (err) => toast.error(getApiErrorMessage(err)),
@@ -1265,11 +1357,22 @@ export function DoctorDashboard() {
                     <Button
                       size="sm"
                       variant="outline"
-                      disabled={callMutation.isPending}
-                      onClick={() => callMutation.mutate(apt.id)}
+                      disabled={doctorCallMutation.isPending}
+                      onClick={() => doctorCallMutation.mutate(apt.id)}
                     >
                       <Megaphone className="h-3.5 w-3.5" />
                       Panggil
+                    </Button>
+                  )}
+                  {apt.status === 'DIPANGGIL' && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={doctorRecallMutation.isPending}
+                      onClick={() => doctorRecallMutation.mutate(apt.id)}
+                    >
+                      <Megaphone className="h-3.5 w-3.5" />
+                      Panggil Ulang
                     </Button>
                   )}
                   {['MENUNGGU', 'DIPANGGIL'].includes(apt.status) && (
