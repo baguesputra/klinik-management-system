@@ -42,6 +42,14 @@ router.get(
   billingsController.getMyBillings.bind(billingsController)
 );
 
+// @route   GET /api/billings/void-requests
+// @access  SUPER_ADMIN, ADMIN_KLINIK, KASIR
+router.get(
+  '/void-requests',
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'KASIR'),
+  billingsController.getVoidRequests.bind(billingsController)
+);
+
 // @route   GET /api/billings
 // @access  SUPER_ADMIN, KASIR, ADMIN_KLINIK
 router.get(
@@ -59,9 +67,9 @@ router.get(
 );
 
 // @route   GET /api/billings/:id/pdf
-// @access  SUPER_ADMIN, KASIR, PASIEN
+// @access  SUPER_ADMIN, ADMIN_KLINIK, KASIR, PASIEN
 router.get('/:id/pdf',
-  authorize('SUPER_ADMIN', 'KASIR', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'KASIR', 'PASIEN'),
   sensitiveLimiter,
   billingsController.downloadPdf.bind(billingsController)
 );

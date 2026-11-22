@@ -1,5 +1,6 @@
 // src/modules/appointments/appointments.controller.js
 import { appointmentsService } from './appointments.service.js';
+import { integrationsService } from '../integrations/integrations.service.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 
 export class AppointmentsController {
@@ -22,15 +23,41 @@ export class AppointmentsController {
 
   async getById(req, res, next) {
     try {
-      const appointment = await appointmentsService.getById(req.params.id);
+      const appointment = await appointmentsService.getById(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.success(res, appointment);
+    } catch (err) { next(err); }
+  }
+
+  async createMyAppointment(req, res, next) {
+    try {
+      const appointment = await appointmentsService.createMyAppointment(
+        req.user.id,
+        req.body
+      );
+      await integrationsService.triggerAutoSyncAfterAppointment(appointment.id);
+      const refreshed = await appointmentsService.getById(
+        appointment.id,
+        req.user.id,
+        req.user.role
+      );
+      return ApiResponse.created(res, refreshed, 'Appointment created successfully');
     } catch (err) { next(err); }
   }
 
   async create(req, res, next) {
     try {
       const appointment = await appointmentsService.create(req.body);
-      return ApiResponse.created(res, appointment, 'Appointment created successfully');
+      await integrationsService.triggerAutoSyncAfterAppointment(appointment.id);
+      const refreshed = await appointmentsService.getById(
+        appointment.id,
+        req.user.id,
+        req.user.role
+      );
+      return ApiResponse.created(res, refreshed, 'Appointment created successfully');
     } catch (err) { next(err); }
   }
 

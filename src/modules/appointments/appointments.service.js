@@ -5,16 +5,37 @@ import { getPagination, buildPaginationMeta } from '../../utils/pagination.js';
 
 const appointmentSelect = {
   id: true,
+  poliId: true,
   date: true,
   queueNumber: true,
   complaint: true,
   status: true,
   notes: true,
+  source: true,
+  bookingCode: true,
+  isBpjs: true,
+  bpjsNo: true,
+  pcareRegistrationNo: true,
+  pcareVisitNo: true,
+  satusehatEncounterId: true,
   createdAt: true,
+  poli: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      bpjsPoliCode: true,
+      satusehatLocationId: true,
+    },
+  },
   patient: {
     select: {
       id: true,
       medicalRecordNo: true,
+      nik: true,
+      bpjsNo: true,
+      bpjsStatus: true,
+      satusehatPatientId: true,
       user: { select: { name: true, phone: true } },
     },
   },
@@ -22,7 +43,43 @@ const appointmentSelect = {
     select: {
       id: true,
       specialization: true,
+      consultFee: true,
+      poliId: true,
+      bpjsDoctorCode: true,
+      satusehatPractitionerId: true,
       user: { select: { name: true } },
+    },
+  },
+  medicalRecord: {
+    select: {
+      id: true,
+      diagnosis: true,
+      icd10Code: true,
+      icd10Display: true,
+      dischargeStatus: true,
+      satusehatConditionId: true,
+      createdAt: true,
+      prescription: {
+        select: {
+          id: true,
+          status: true,
+          items: {
+            select: {
+              quantityDispensed: true,
+              medicine: { select: { price: true } },
+            },
+          },
+        },
+      },
+    },
+  },
+  billing: {
+    select: {
+      id: true,
+      invoiceNumber: true,
+      totalAmount: true,
+      paidAmount: true,
+      paymentStatus: true,
     },
   },
 };
@@ -42,12 +99,15 @@ export class AppointmentsService {
   // ── Get All ───────────────────────────────────────────
   async getAll(query) {
     const { page, limit, skip } = getPagination(query);
-    const { date, status, doctorId, patientId } = query;
+    const { date, status, doctorId, patientId, poliId, isBpjs } = query;
 
     const where = {
       ...(status && { status }),
       ...(doctorId && { doctorId }),
       ...(patientId && { patientId }),
+      ...(poliId && { poliId }),
+      ...(isBpjs === 'true' && { isBpjs: true }),
+      ...(isBpjs === 'false' && { isBpjs: false }),
       ...(date && {
         date: {
           gte: new Date(`${date}T00:00:00.000Z`),
@@ -80,36 +140,41 @@ export class AppointmentsService {
   }
 
   // ── Get By ID ─────────────────────────────────────────
-  async getById(id) {
+  async getById(id, requesterId, requesterRole) {
     const appointment = await prisma.appointment.findUnique({
       where: { id },
-      select: {
-        ...appointmentSelect,
-        medicalRecord: {
-          select: {
-            id: true,
-            diagnosis: true,
-            createdAt: true,
-          },
-        },
-        billing: {
-          select: {
-            id: true,
-            invoiceNumber: true,
-            totalAmount: true,
-            paymentStatus: true,
-          },
-        },
-      },
+      select: appointmentSelect,
     });
 
     if (!appointment) throw ApiError.notFound('Appointment not found');
+
+    if (requesterRole === 'PASIEN') {
+      const patient = await prisma.patient.findUnique({
+        where: { userId: requesterId },
+      });
+      if (!patient || patient.id !== appointment.patient.id) {
+        throw ApiError.forbidden('Access denied');
+      }
+    }
+
     return appointment;
+  }
+
+  // ── Create My Appointment (PASIEN) ────────────────────
+  async createMyAppointment(userId, data) {
+    const patient = await prisma.patient.findUnique({ where: { userId } });
+    if (!patient) throw ApiError.notFound('Patient profile not found');
+
+    return this.create({
+      ...data,
+      patientId: patient.id,
+      source: data.source || 'WEB',
+    });
   }
 
   // ── Create ────────────────────────────────────────────
   async create(data) {
-    const { patientId, doctorId, date, complaint } = data;
+    const { patientId, doctorId, date, complaint, poliId, source, isBpjs, bpjsNo } = data;
 
     const appointmentDate = new Date(date);
     const dayKey = DAY_MAP[appointmentDate.getDay()];
@@ -129,6 +194,15 @@ export class AppointmentsService {
         `Doctor does not practice on ${dayKey}`
       );
     }
+
+    const resolvedPoliId = poliId || doctor.poliId || null;
+    if (poliId) {
+      const poli = await prisma.poli.findUnique({ where: { id: poliId } });
+      if (!poli) throw ApiError.notFound('Poli not found');
+    }
+
+    const resolvedIsBpjs = Boolean(isBpjs);
+    const resolvedBpjsNo = bpjsNo || (resolvedIsBpjs ? patient.bpjsNo || null : null);
 
     // Validasi pasien tidak punya appointment aktif di hari & dokter yang sama
     const dateStart = new Date(`${date.split('T')[0]}T00:00:00.000Z`);
@@ -167,10 +241,14 @@ export class AppointmentsService {
         data: {
           patientId,
           doctorId,
+          poliId: resolvedPoliId,
           date: appointmentDate,
           queueNumber,
           complaint,
           status: 'MENUNGGU',
+          source: source || 'WALK_IN',
+          isBpjs: resolvedIsBpjs,
+          bpjsNo: resolvedBpjsNo,
         },
         select: appointmentSelect,
       });

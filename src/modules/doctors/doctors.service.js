@@ -8,6 +8,20 @@ const doctorSelect = {
   specialization: true,
   licenseNumber: true,
   schedule: true,
+  consultFee: true,
+  nik: true,
+  poliId: true,
+  satusehatPractitionerId: true,
+  bpjsDoctorCode: true,
+  poli: {
+    select: {
+      id: true,
+      code: true,
+      name: true,
+      bpjsPoliCode: true,
+      satusehatLocationId: true,
+    },
+  },
   user: {
     select: {
       id: true,
@@ -99,7 +113,16 @@ export class DoctorsService {
 
   // ── Create ────────────────────────────────────────────
   async create(data) {
-    const { userId, specialization, licenseNumber, schedule } = data;
+    const {
+      userId,
+      specialization,
+      licenseNumber,
+      schedule,
+      consultFee,
+      nik,
+      poliId,
+      bpjsDoctorCode,
+    } = data;
 
     // Pastikan user ada
     const user = await prisma.user.findUnique({ where: { id: userId } });
@@ -113,6 +136,11 @@ export class DoctorsService {
     const licenseExists = await prisma.doctor.findUnique({ where: { licenseNumber } });
     if (licenseExists) throw ApiError.conflict('License number already registered');
 
+    if (poliId) {
+      const poli = await prisma.poli.findUnique({ where: { id: poliId } });
+      if (!poli) throw ApiError.notFound('Poli not found');
+    }
+
     // Buat profil dokter + ubah role user jadi DOKTER dalam satu transaksi
     return prisma.$transaction(async (tx) => {
       // Update role user ke DOKTER kalau belum
@@ -124,7 +152,16 @@ export class DoctorsService {
       }
 
       return tx.doctor.create({
-        data: { userId, specialization, licenseNumber, schedule },
+        data: {
+          userId,
+          specialization,
+          licenseNumber,
+          schedule,
+          ...(consultFee !== undefined && { consultFee }),
+          ...(nik !== undefined && { nik: nik || null }),
+          ...(poliId !== undefined && { poliId: poliId || null }),
+          ...(bpjsDoctorCode !== undefined && { bpjsDoctorCode: bpjsDoctorCode || null }),
+        },
         select: doctorSelect,
       });
     });
@@ -142,9 +179,19 @@ export class DoctorsService {
       if (licenseExists) throw ApiError.conflict('License number already registered');
     }
 
+    if (data.poliId) {
+      const poli = await prisma.poli.findUnique({ where: { id: data.poliId } });
+      if (!poli) throw ApiError.notFound('Poli not found');
+    }
+
     return prisma.doctor.update({
       where: { id },
-      data,
+      data: {
+        ...data,
+        ...(data.nik !== undefined && { nik: data.nik || null }),
+        ...(data.poliId !== undefined && { poliId: data.poliId || null }),
+        ...(data.bpjsDoctorCode !== undefined && { bpjsDoctorCode: data.bpjsDoctorCode || null }),
+      },
       select: doctorSelect,
     });
   }

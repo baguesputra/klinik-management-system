@@ -22,6 +22,21 @@ const generateInvoiceNumber = async () => {
   return `INV-${dateStr}-${sequence}`;
 };
 
+const calculateBillingTotal = (
+  consultFee,
+  medicineFee,
+  bpjsCoveredAmount,
+  insuranceCovered
+) => {
+  return Math.max(
+    0,
+    Number(consultFee || 0) +
+      Number(medicineFee || 0) -
+      Number(bpjsCoveredAmount || 0) -
+      Number(insuranceCovered || 0)
+  );
+};
+
 const billingSelect = {
   id: true,
   invoiceNumber: true,
@@ -48,6 +63,7 @@ const billingSelect = {
       complaint: true,
       patient: {
         select: {
+          id: true,
           medicalRecordNo: true,
           user: { select: { name: true, phone: true } },
         },
@@ -72,6 +88,7 @@ const billingSelect = {
       referenceNo: true,
       notes: true,
       isVoid: true,
+      createdBy: true,
       createdAt: true,
       kasir: { select: { name: true } },
       voidRequest: {
@@ -156,13 +173,23 @@ export class BillingsService {
   }
 
   // ── Get By ID ─────────────────────────────────────────
-  async getById(id) {
+  async getById(id, requesterId, requesterRole) {
     const billing = await prisma.billing.findUnique({
       where: { id },
       select: billingSelect,
     });
 
     if (!billing) throw ApiError.notFound('Billing not found');
+
+    if (requesterRole === 'PASIEN') {
+      const patient = await prisma.patient.findUnique({
+        where: { userId: requesterId },
+      });
+      if (!patient || patient.id !== billing.appointment.patient.id) {
+        throw ApiError.forbidden('Access denied');
+      }
+    }
+
     return billing;
   }
 
@@ -191,8 +218,13 @@ export class BillingsService {
 
     const invoiceNumber = await generateInvoiceNumber();
 
-    // totalAmount awal = consultFee saja, medicineFee menyusul
-    const totalAmount = Number(consultFee);
+    // totalAmount awal = consultFee dikurangi tanggungan BPJS/Asuransi, medicineFee menyusul
+    const totalAmount = calculateBillingTotal(
+      consultFee,
+      0,
+      bpjsCoveredAmount,
+      insuranceCovered
+    );
 
     return prisma.billing.create({
       data: {
@@ -224,9 +256,27 @@ export class BillingsService {
 
     const updateData = { ...data };
 
-    // Recalculate totalAmount kalau consultFee berubah
-    if (data.consultFee !== undefined) {
-      updateData.totalAmount = Number(data.consultFee) + Number(billing.medicineFee);
+    // Recalculate totalAmount kalau consultFee atau tanggungan berubah
+    if (
+      data.consultFee !== undefined ||
+      data.bpjsCoveredAmount !== undefined ||
+      data.insuranceCovered !== undefined
+    ) {
+      const nextConsult = data.consultFee ?? billing.consultFee;
+      const nextBpjs =
+        data.bpjsCoveredAmount !== undefined
+          ? data.bpjsCoveredAmount
+          : billing.bpjsCoveredAmount;
+      const nextIns =
+        data.insuranceCovered !== undefined
+          ? data.insuranceCovered
+          : billing.insuranceCovered;
+      updateData.totalAmount = calculateBillingTotal(
+        nextConsult,
+        billing.medicineFee,
+        nextBpjs,
+        nextIns
+      );
     }
 
     return prisma.billing.update({
@@ -244,7 +294,12 @@ export class BillingsService {
       throw ApiError.badRequest('Cannot update medicine fee on a fully paid billing');
     }
 
-    const totalAmount = Number(billing.consultFee) + Number(medicineFee);
+    const totalAmount = calculateBillingTotal(
+      billing.consultFee,
+      medicineFee,
+      billing.bpjsCoveredAmount,
+      billing.insuranceCovered
+    );
 
     return prisma.billing.update({
       where: { id },
@@ -458,6 +513,68 @@ export class BillingsService {
 
       return updated;
     });
+  }
+
+  // ── Get Void Requests ─────────────────────────────────
+  async getVoidRequests(query, requesterId, requesterRole) {
+    const { page, limit, skip } = getPagination(query);
+    const { status } = query;
+
+    const where = {
+      ...(status && { status }),
+      ...(requesterRole === 'KASIR' && { requestedBy: requesterId }),
+    };
+
+    const [voidRequests, total] = await Promise.all([
+      prisma.paymentVoidRequest.findMany({
+        where,
+        select: {
+          id: true,
+          paymentId: true,
+          reason: true,
+          status: true,
+          requestedBy: true,
+          reviewedBy: true,
+          reviewedAt: true,
+          reviewNotes: true,
+          createdAt: true,
+          requester: { select: { id: true, name: true, email: true } },
+          reviewer: { select: { id: true, name: true } },
+          payment: {
+            select: {
+              id: true,
+              billingId: true,
+              amount: true,
+              method: true,
+              referenceNo: true,
+              createdAt: true,
+              billing: {
+                select: {
+                  id: true,
+                  invoiceNumber: true,
+                  appointment: {
+                    select: {
+                      patient: {
+                        select: {
+                          medicalRecordNo: true,
+                          user: { select: { name: true } },
+                        },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        skip,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.paymentVoidRequest.count({ where }),
+    ]);
+
+    return { voidRequests, pagination: buildPaginationMeta(total, page, limit) };
   }
 
   // ── Daily Report ──────────────────────────────────────

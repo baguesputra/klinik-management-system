@@ -1,5 +1,6 @@
 // src/modules/patients/patients.controller.js
 import { patientsService } from './patients.service.js';
+import { integrationsService } from '../integrations/integrations.service.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 
 export class PatientsController {
@@ -12,7 +13,11 @@ export class PatientsController {
 
   async getById(req, res, next) {
     try {
-      const patient = await patientsService.getById(req.params.id);
+      const patient = await patientsService.getById(
+        req.params.id,
+        req.user.id,
+        req.user.role
+      );
       return ApiResponse.success(res, patient);
     } catch (err) { next(err); }
   }
@@ -21,6 +26,13 @@ export class PatientsController {
     try {
       const patient = await patientsService.getByUserId(req.user.id);
       return ApiResponse.success(res, patient);
+    } catch (err) { next(err); }
+  }
+
+  async createMyProfile(req, res, next) {
+    try {
+      const patient = await patientsService.createMyProfile(req.user.id, req.body);
+      return ApiResponse.created(res, patient, 'Patient profile created successfully');
     } catch (err) { next(err); }
   }
 
@@ -76,7 +88,14 @@ export class PatientsController {
         req.params.id,
         req.body
       );
-      return ApiResponse.created(res, record, 'Medical record created successfully');
+      await integrationsService.triggerAutoSyncAfterMedicalRecord(record.id);
+      const refreshed = await patientsService.getMedicalRecordById(
+        req.params.id,
+        record.id,
+        req.user.id,
+        req.user.role
+      );
+      return ApiResponse.created(res, refreshed, 'Medical record created successfully');
     } catch (err) { next(err); }
   }
 }

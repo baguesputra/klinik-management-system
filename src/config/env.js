@@ -12,7 +12,7 @@ const envSchema = z.object({
 
   DATABASE_URL: z.string().url(),
 
-  REDIS_HOST: z.string(), 
+  REDIS_HOST: z.string(),
   REDIS_PORT: z.string().default('6379'),
   REDIS_PASSWORD: z.string(),
 
@@ -24,6 +24,12 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string(),
   GOOGLE_CLIENT_SECRET: z.string(),
   GOOGLE_CALLBACK_URL: z.string().url(),
+
+  SMTP_HOST: z.string().optional().default('sandbox.smtp.mailtrap.io'),
+  SMTP_PORT: z.coerce.number().optional().default(2525),
+  SMTP_USER: z.string().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  SMTP_FROM: z.string().optional().default('noreply@klinik.com'),
 
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
 });

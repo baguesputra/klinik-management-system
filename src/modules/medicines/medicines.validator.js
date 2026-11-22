@@ -4,6 +4,9 @@ import { validate } from '../auth/auth.validator.js';
 
 const StockMutationTypeEnum = z.enum(['MASUK', 'KELUAR', 'ADJUSTMENT']);
 
+const blankToNull = (val) =>
+  typeof val === 'string' && val.trim() === '' ? null : val;
+
 export const createMedicineSchema = z.object({
   name: z.string().min(2, 'Name is required'),
   genericName: z.string().optional(),
@@ -17,6 +20,9 @@ export const createMedicineSchema = z.object({
     (val) => !isNaN(Date.parse(val)),
     { message: 'Invalid date format' }
   ).optional(),
+  kfaCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
+  kfaDisplay: z.preprocess(blankToNull, z.string().max(250).optional().nullable()),
+  bpjsMedicineCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
 });
 
 export const updateMedicineSchema = z.object({
@@ -31,6 +37,9 @@ export const updateMedicineSchema = z.object({
     (val) => !isNaN(Date.parse(val)),
     { message: 'Invalid date format' }
   ).optional(),
+  kfaCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
+  kfaDisplay: z.preprocess(blankToNull, z.string().max(250).optional().nullable()),
+  bpjsMedicineCode: z.preprocess(blankToNull, z.string().max(40).optional().nullable()),
 }).refine(
   (data) => Object.keys(data).length > 0,
   { message: 'At least one field is required' }

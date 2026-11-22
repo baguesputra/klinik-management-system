@@ -34,3 +34,15 @@ export const validate = (schema) => (req, res, next) => {
   req.body = result.data;
   next();
 };
+
+export const forgotPasswordSchema = z.object({
+  email: z.string().email('Email tidak valid'),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1, 'Token wajib diisi'),
+  password: z.string()
+    .min(8, 'Password minimal 8 karakter')
+    .regex(/[A-Z]/, 'Password harus mengandung huruf besar')
+    .regex(/[0-9]/, 'Password harus mengandung angka'),
+});

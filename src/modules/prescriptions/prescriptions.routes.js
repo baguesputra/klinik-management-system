@@ -23,18 +23,18 @@ router.get(
 );
 
 // @route   GET /api/prescriptions
-// @access  SUPER_ADMIN, APOTEKER, DOKTER
+// @access  SUPER_ADMIN, ADMIN_KLINIK, APOTEKER, DOKTER, KASIR
 router.get(
   '/',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'APOTEKER', 'DOKTER'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'APOTEKER', 'DOKTER', 'KASIR'),
   prescriptionsController.getAll.bind(prescriptionsController)
 );
 
 // @route   GET /api/prescriptions/:id
-// @access  SUPER_ADMIN, APOTEKER, DOKTER, PASIEN
+// @access  SUPER_ADMIN, ADMIN_KLINIK, APOTEKER, DOKTER, KASIR, PASIEN
 router.get(
   '/:id',
-  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'APOTEKER', 'DOKTER', 'PASIEN'),
+  authorize('SUPER_ADMIN', 'ADMIN_KLINIK', 'APOTEKER', 'DOKTER', 'KASIR', 'PASIEN'),
   prescriptionsController.getById.bind(prescriptionsController)
 );
 

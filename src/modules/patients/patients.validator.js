@@ -5,6 +5,22 @@ import { validate } from '../auth/auth.validator.js';
 const GenderEnum = z.enum(['LAKI_LAKI', 'PEREMPUAN']);
 const BloodTypeEnum = z.enum(['A', 'B', 'AB', 'O']);
 
+const blankToNull = (val) =>
+  typeof val === 'string' && val.trim() === '' ? null : val;
+
+const optionalNikSchema = z.preprocess(
+  blankToNull,
+  z.string().regex(/^\d{16}$/, 'NIK harus tepat 16 digit angka').optional().nullable()
+);
+
+const optionalBpjsNoSchema = z.preprocess(
+  blankToNull,
+  z.string().regex(/^\d{13}$/, 'Nomor kartu BPJS harus tepat 13 digit angka').optional().nullable()
+);
+
+const optionalCleanString = (max = 200) =>
+  z.preprocess(blankToNull, z.string().max(max).optional().nullable());
+
 export const createPatientSchema = z.object({
   // User info
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -21,6 +37,24 @@ export const createPatientSchema = z.object({
   bloodType: BloodTypeEnum.optional(),
   allergies: z.string().optional(),
   emergencyContact: z.string().optional(),
+  nik: optionalNikSchema,
+  bpjsNo: optionalBpjsNoSchema,
+  bpjsClass: optionalCleanString(40),
+  bpjsStatus: optionalCleanString(40),
+  bpjsProviderName: optionalCleanString(120),
+});
+
+export const createMyPatientProfileSchema = z.object({
+  dateOfBirth: z.string().refine((val) => !isNaN(Date.parse(val)), {
+    message: 'Invalid date format',
+  }),
+  gender: GenderEnum,
+  address: z.string().optional(),
+  bloodType: BloodTypeEnum.optional(),
+  allergies: z.string().optional(),
+  emergencyContact: z.string().optional(),
+  nik: optionalNikSchema,
+  bpjsNo: optionalBpjsNoSchema,
 });
 
 export const updatePatientSchema = z.object({
@@ -30,11 +64,22 @@ export const updatePatientSchema = z.object({
   bloodType: BloodTypeEnum.optional(),
   allergies: z.string().optional(),
   emergencyContact: z.string().optional(),
+  nik: optionalNikSchema,
+  bpjsNo: optionalBpjsNoSchema,
+  bpjsClass: optionalCleanString(40),
+  bpjsStatus: optionalCleanString(40),
+  bpjsProviderName: optionalCleanString(120),
 });
 
 export const createMedicalRecordSchema = z.object({
   appointmentId: z.string().uuid('Invalid appointment ID'),
   diagnosis: z.string().min(3, 'Diagnosis is required'),
+  icd10Code: optionalCleanString(20),
+  icd10Display: optionalCleanString(250),
+  dischargeStatus: optionalCleanString(20),
+  referralFacility: optionalCleanString(120),
+  referralPoli: optionalCleanString(120),
+  referralReason: optionalCleanString(500),
   notes: z.string().optional(),
   bloodPressure: z.string().optional(),
   weight: z.number().positive().optional(),

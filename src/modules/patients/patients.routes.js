@@ -6,6 +6,7 @@ import { authorize } from '../../middlewares/rbac.middleware.js';
 import {
   validate,
   createPatientSchema,
+  createMyPatientProfileSchema,
   updatePatientSchema,
   createMedicalRecordSchema,
 } from './patients.validator.js';
@@ -21,6 +22,15 @@ router.get(
   '/me',
   authorize('PASIEN'),
   patientsController.getMyProfile.bind(patientsController)
+);
+
+// @route   POST /api/patients/me
+// @access  PASIEN
+router.post(
+  '/me',
+  authorize('PASIEN'),
+  validate(createMyPatientProfileSchema),
+  patientsController.createMyProfile.bind(patientsController)
 );
 
 // @route   GET /api/patients

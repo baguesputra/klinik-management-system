@@ -7,6 +7,8 @@ const prescriptionSelect = {
   id: true,
   status: true,
   notes: true,
+  satusehatMedicationRequestIds: true,
+  satusehatMedicationDispenseIds: true,
   createdAt: true,
   updatedAt: true,
   medicalRecord: {
@@ -16,15 +18,18 @@ const prescriptionSelect = {
       createdAt: true,
       appointment: {
         select: {
+          id: true,
           date: true,
           patient: {
             select: {
+              id: true,
               medicalRecordNo: true,
               user: { select: { name: true, phone: true } },
             },
           },
           doctor: {
             select: {
+              id: true,
               specialization: true,
               user: { select: { name: true } },
             },
@@ -37,6 +42,7 @@ const prescriptionSelect = {
     select: {
       id: true,
       quantity: true,
+      quantityDispensed: true,
       dosage: true,
       notes: true,
       medicine: {
@@ -47,6 +53,8 @@ const prescriptionSelect = {
           unit: true,
           price: true,
           stock: true,
+          kfaCode: true,
+          kfaDisplay: true,
         },
       },
     },
@@ -203,8 +211,7 @@ export class PrescriptionsService {
       where: { userId: requesterId },
     });
 
-    const doctorName = prescription.medicalRecord.appointment.doctor.user.name;
-    if (!doctor || prescription.medicalRecord.appointment.doctor.user.name !== doctorName) {
+    if (!doctor || doctor.id !== prescription.medicalRecord.appointment.doctor.id) {
       throw ApiError.forbidden('Cannot update another doctor\'s prescription');
     }
 
@@ -395,9 +402,7 @@ async dispense(id, dispensingItems) {
       where: { userId: requesterId },
     });
 
-    const appointmentDoctorId = prescription.medicalRecord.appointment.doctor;
-    if (!doctor || prescription.medicalRecord.appointment.doctor.user.name !==
-      prescription.medicalRecord.appointment.doctor.user.name) {
+    if (!doctor || doctor.id !== prescription.medicalRecord.appointment.doctor.id) {
       throw ApiError.forbidden('Cannot cancel another doctor\'s prescription');
     }
 

@@ -1,5 +1,6 @@
 // src/modules/prescriptions/prescriptions.controller.js
 import { prescriptionsService } from './prescriptions.service.js';
+import { integrationsService } from '../integrations/integrations.service.js';
 import { ApiResponse } from '../../utils/ApiResponse.js';
 
 export class PrescriptionsController {
@@ -30,7 +31,9 @@ export class PrescriptionsController {
   async create(req, res, next) {
     try {
       const prescription = await prescriptionsService.create(req.body, req.user.id);
-      return ApiResponse.created(res, prescription, 'Prescription created successfully');
+      await integrationsService.triggerAutoSyncAfterPrescription(prescription.id, 'REQUEST');
+      const refreshed = await prescriptionsService.getById(prescription.id);
+      return ApiResponse.created(res, refreshed, 'Prescription created successfully');
     } catch (err) { next(err); }
   }
 
@@ -65,7 +68,9 @@ export class PrescriptionsController {
         req.params.id,
         req.body.items
       );
-      return ApiResponse.success(res, prescription, 'Prescription dispensed successfully');
+      await integrationsService.triggerAutoSyncAfterPrescription(prescription.id, 'DISPENSE');
+      const refreshed = await prescriptionsService.getById(prescription.id);
+      return ApiResponse.success(res, refreshed, 'Prescription dispensed successfully');
     } catch (err) { next(err); }
   }
 

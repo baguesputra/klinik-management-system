@@ -30,6 +30,8 @@ async function main() {
   // ── 1. Hapus semua data lama ──────────────────────────
   console.log('🗑️  Cleaning database...');
 
+  await prisma.integrationSyncLog.deleteMany();
+  await prisma.integrationConfig.deleteMany();
   await prisma.paymentVoidRequest.deleteMany();
   await prisma.payment.deleteMany();
   await prisma.billing.deleteMany();
@@ -40,11 +42,72 @@ async function main() {
   await prisma.medicalRecord.deleteMany();
   await prisma.appointment.deleteMany();
   await prisma.doctor.deleteMany();
+  await prisma.poli.deleteMany();
   await prisma.patient.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.user.deleteMany();
 
   console.log('✅ Database cleaned');
+
+  // ── 1b. Buat Poli & Konfigurasi Integrasi ─────────────
+  console.log('🏥 Creating poli & integration configs...');
+
+  const polis = await Promise.all([
+    prisma.poli.create({
+      data: {
+        code: 'POLI-UMUM',
+        name: 'Poli Umum',
+        bpjsPoliCode: '001',
+        satusehatLocationId: 'loc-satusehat-poli-umum-001',
+        isActive: true,
+      },
+    }),
+    prisma.poli.create({
+      data: {
+        code: 'POLI-ANAK',
+        name: 'Poli Kesehatan Anak',
+        bpjsPoliCode: '003',
+        satusehatLocationId: 'loc-satusehat-poli-anak-002',
+        isActive: true,
+      },
+    }),
+    prisma.poli.create({
+      data: {
+        code: 'POLI-DALAM',
+        name: 'Poli Penyakit Dalam',
+        bpjsPoliCode: '008',
+        satusehatLocationId: 'loc-satusehat-poli-dalam-003',
+        isActive: true,
+      },
+    }),
+  ]);
+
+  await Promise.all([
+    prisma.integrationConfig.create({
+      data: {
+        provider: 'SATUSEHAT',
+        mode: 'MOCK',
+        isEnabled: true,
+        autoSync: true,
+        baseUrl: 'https://api-satusehat-stg.dto.kemkes.go.id/fhir-r4/v1',
+        organizationId: 'org-sim-klinik-pratama-001',
+      },
+    }),
+    prisma.integrationConfig.create({
+      data: {
+        provider: 'BPJS_PCARE',
+        mode: 'MOCK',
+        isEnabled: true,
+        autoSync: true,
+        baseUrl: 'https://apijkn-dev.bpjs-kesehatan.go.id/pcare-rest-dev',
+        kdAplikasi: '095',
+        metadata: {
+          faskesCode: '0112B001',
+          faskesName: 'Klinik Pratama Sehat Sentosa',
+        },
+      },
+    }),
+  ]);
 
   // ── 2. Buat System Users (1 per role) ────────────────
   console.log('👥 Creating system users...');
@@ -167,6 +230,10 @@ async function main() {
         specialization: 'Dokter Umum',
         licenseNumber: 'SIP-DU-001-2024',
         consultFee: 150000,
+        nik: '3273011001800001',
+        poliId: polis[0].id,
+        bpjsDoctorCode: 'DR-HFIS-001',
+        satusehatPractitionerId: 'N10000001001',
         schedule: {
           monday: ['08:00', '16:00'],
           tuesday: ['08:00', '16:00'],
@@ -183,6 +250,10 @@ async function main() {
         specialization: 'Dokter Spesialis Anak',
         licenseNumber: 'SIP-SA-002-2024',
         consultFee: 250000,
+        nik: '3273012002820002',
+        poliId: polis[1].id,
+        bpjsDoctorCode: 'DR-HFIS-002',
+        satusehatPractitionerId: 'N10000001002',
         schedule: {
           monday: ['09:00', '15:00'],
           tuesday: ['09:00', '15:00'],
@@ -197,6 +268,10 @@ async function main() {
         specialization: 'Dokter Spesialis Penyakit Dalam',
         licenseNumber: 'SIP-PD-003-2024',
         consultFee: 300000,
+        nik: '3273011503780003',
+        poliId: polis[2].id,
+        bpjsDoctorCode: 'DR-HFIS-003',
+        satusehatPractitionerId: 'N10000001003',
         schedule: {
           tuesday: ['10:00', '16:00'],
           wednesday: ['10:00', '16:00'],
@@ -285,6 +360,12 @@ async function main() {
           bloodType: ['A', 'B', 'AB', 'O'][index % 4],
           allergies: index === 0 ? 'Penisilin' : index === 2 ? 'Aspirin' : null,
           emergencyContact: `0812000000${index + 1}`,
+          nik: `63710101018${index}000${index + 1}`,
+          bpjsNo: `000123456789${index + 1}`,
+          bpjsClass: index % 2 === 0 ? 'Kelas I' : 'Kelas II',
+          bpjsStatus: 'AKTIF',
+          bpjsProviderName: 'Klinik Pratama Sehat Sentosa',
+          satusehatPatientId: `P1000000100${index + 1}`,
         },
       })
     )
@@ -305,6 +386,9 @@ async function main() {
       stock: 500,
       minStock: 50,
       expiryDate: new Date('2027-06-30'),
+      kfaCode: '92000241',
+      kfaDisplay: 'Paracetamol 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-001',
       description: 'Obat penurun demam dan pereda nyeri',
     },
     {
@@ -316,6 +400,9 @@ async function main() {
       stock: 200,
       minStock: 30,
       expiryDate: new Date('2027-03-31'),
+      kfaCode: '92000315',
+      kfaDisplay: 'Ibuprofen 400 mg Tablet',
+      bpjsMedicineCode: 'OBT-002',
       description: 'Obat antiinflamasi non-steroid',
     },
     {
@@ -327,6 +414,9 @@ async function main() {
       stock: 300,
       minStock: 50,
       expiryDate: new Date('2026-12-31'),
+      kfaCode: '92000412',
+      kfaDisplay: 'Amoxicillin 500 mg Kapsul',
+      bpjsMedicineCode: 'OBT-003',
       description: 'Antibiotik spektrum luas',
     },
     {
@@ -338,6 +428,9 @@ async function main() {
       stock: 150,
       minStock: 25,
       expiryDate: new Date('2026-09-30'),
+      kfaCode: '92000489',
+      kfaDisplay: 'Ciprofloxacin 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-004',
       description: 'Antibiotik golongan fluorokuinolon',
     },
     {
@@ -349,6 +442,9 @@ async function main() {
       stock: 400,
       minStock: 50,
       expiryDate: new Date('2027-01-31'),
+      kfaCode: '92000501',
+      kfaDisplay: 'Antasida DOEN Tablet Kunyah',
+      bpjsMedicineCode: 'OBT-005',
       description: 'Obat maag dan gangguan lambung',
     },
     {
@@ -360,6 +456,9 @@ async function main() {
       stock: 15,
       minStock: 20,
       expiryDate: new Date('2026-08-31'),
+      kfaCode: '92000530',
+      kfaDisplay: 'Omeprazole 20 mg Kapsul Lepas Tunda',
+      bpjsMedicineCode: 'OBT-006',
       description: 'Penghambat pompa proton untuk tukak lambung',
     },
     {
@@ -371,6 +470,9 @@ async function main() {
       stock: 600,
       minStock: 100,
       expiryDate: new Date('2027-12-31'),
+      kfaCode: '92000605',
+      kfaDisplay: 'Asam Askorbat (Vitamin C) 500 mg Tablet',
+      bpjsMedicineCode: 'OBT-007',
       description: 'Suplemen vitamin C untuk daya tahan tubuh',
     },
     {
@@ -382,6 +484,9 @@ async function main() {
       stock: 8,
       minStock: 50,
       expiryDate: new Date('2025-03-31'),
+      kfaCode: '92000622',
+      kfaDisplay: 'Vitamin B Kompleks Tablet',
+      bpjsMedicineCode: 'OBT-008',
       description: 'Suplemen vitamin B kompleks',
     },
     {
@@ -393,6 +498,9 @@ async function main() {
       stock: 200,
       minStock: 30,
       expiryDate: new Date('2026-11-30'),
+      kfaCode: '92000711',
+      kfaDisplay: 'Cetirizine HCl 10 mg Tablet',
+      bpjsMedicineCode: 'OBT-009',
       description: 'Obat alergi generasi kedua',
     },
     {
@@ -404,6 +512,9 @@ async function main() {
       stock: 180,
       minStock: 30,
       expiryDate: new Date('2026-10-31'),
+      kfaCode: '92000734',
+      kfaDisplay: 'Loratadine 10 mg Tablet',
+      bpjsMedicineCode: 'OBT-010',
       description: 'Antihistamin non-sedatif untuk alergi',
     },
   ];
@@ -616,10 +727,13 @@ async function main() {
       data: {
         patientId: patient.id,
         doctorId: doctor.id,
+        poliId: doctor.poliId,
         date: appointmentDate,
         queueNumber,
         complaint: scenario.complaint,
         status: appointmentStatus,
+        isBpjs: Boolean(scenario.isBpjs),
+        bpjsNo: scenario.isBpjs ? patient.bpjsNo : null,
       },
     });
 
@@ -631,6 +745,9 @@ async function main() {
         patientId: patient.id,
         appointmentId: appointment.id,
         diagnosis: scenario.diagnosis,
+        icd10Code: 'J06.9',
+        icd10Display: scenario.diagnosis,
+        dischargeStatus: '3',
         bloodPressure: scenario.vitals.bloodPressure,
         weight: scenario.vitals.weight,
         height: scenario.vitals.height,
