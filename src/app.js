@@ -71,7 +71,7 @@ const allowedOrigins = Array.from(
     env.APP_URL,
     env.FRONTEND_URL,
     ...(env.NODE_ENV === 'development'
-      ? ['http://localhost:5173', 'http://127.0.0.1:5173']
+      ? ['http://localhost:9020', 'http://127.0.0.1:9020']
       : []),
   ])
 );

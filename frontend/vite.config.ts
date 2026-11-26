@@ -8,7 +8,7 @@ export default defineConfig(({ mode }) => {
   const proxyTarget =
     process.env.VITE_PROXY_TARGET ||
     env.VITE_PROXY_TARGET ||
-    'http://localhost:3000';
+    'http://localhost:9021';
 
   return {
     plugins: [react(), tailwindcss()],
@@ -18,7 +18,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: 5173,
+      port: 9020,
+      strictPort: true,
       host: true,
       proxy: {
         '/api': {
