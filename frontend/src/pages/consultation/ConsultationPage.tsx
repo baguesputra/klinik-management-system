@@ -409,7 +409,7 @@ export function ConsultationPage() {
         callTarget: 'POLI',
       }),
     onSuccess: (apt) => {
-      toast.success(`Antrian #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`);
+      toast.success(`Antrean #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`);
       setSelectedAptId(apt.id);
       queryClient.invalidateQueries({ queryKey: ['cockpit-today-queue'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
@@ -742,7 +742,7 @@ export function ConsultationPage() {
         title="Cockpit Pemeriksaan Dokter (1-Layar)"
         description={
           appointment
-            ? `Antrian #${String(appointment.queueNumber).padStart(2, '0')} — ${appointment.patient.user.name} (${appointment.patient.medicalRecordNo})`
+            ? `Antrean #${String(appointment.queueNumber).padStart(2, '0')} — ${appointment.patient.user.name} (${appointment.patient.medicalRecordNo})`
             : 'Kelola antrean pasien hari ini, TTV Triage, SOAP, ICD-10, Template Kasus & Resep dalam satu layar.'
         }
         backTo="/appointments"
@@ -1012,10 +1012,10 @@ export function ConsultationPage() {
                   <EmptyState
                     icon={Stethoscope}
                     title="Belum ada pasien dipilih"
-                    description="Pilih pasien dari antrean hari ini atau buka halaman Antrian & Janji Temu."
+                    description="Pilih pasien dari antrean hari ini atau buka halaman Antrean & Janji Temu."
                     action={
                       <Button onClick={() => navigate('/appointments')}>
-                        Buka Papan Antrian
+                        Buka Papan Antrean
                       </Button>
                     }
                   />
@@ -1552,7 +1552,7 @@ export function ConsultationPage() {
                       </Alert>
                       <div className="flex justify-end gap-2">
                         <Button variant="outline" size="sm" onClick={() => navigate('/prescriptions')}>
-                          Pantau Antrian Resep
+                          Pantau Antrean Resep
                         </Button>
                         {nextWaitingInQueue && (
                           <Button

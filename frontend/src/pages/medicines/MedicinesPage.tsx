@@ -30,6 +30,7 @@ import { StatCard } from '@/components/shared/StatCard';
 import { StockMutationBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -503,6 +504,14 @@ export function MedicinesPage() {
             {Array.from({ length: 5 }).map((_, i) => (
               <Skeleton key={i} className="h-12 w-full" />
             ))}
+          </div>
+        ) : medicinesQuery.isError ? (
+          <div className="p-6">
+            <ErrorState
+              title="Gagal memuat katalog obat"
+              message={getApiErrorMessage(medicinesQuery.error)}
+              onRetry={() => medicinesQuery.refetch()}
+            />
           </div>
         ) : medicines.length === 0 ? (
           <div className="p-6">

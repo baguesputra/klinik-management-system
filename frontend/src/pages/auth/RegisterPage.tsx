@@ -7,7 +7,7 @@ import { CheckCircle2, Eye, EyeOff, Lock, Mail, Phone, User } from 'lucide-react
 import { toast } from 'sonner';
 import { authApi } from '@/api/auth.api';
 import { getApiErrorMessage } from '@/lib/axios';
-import { ClinicLogo } from '@/components/shared/ClinicLogo';
+import { AuthShell } from '@/components/layout/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -76,22 +76,17 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <ClinicLogo />
-        </div>
-
-        <Card className="shadow-sm">
-          <CardContent className="p-6 sm:p-8 space-y-5">
-            <div className="text-center">
-              <h1 className="text-xl font-bold text-slate-900">
-                Daftar Akun Pasien Baru
-              </h1>
-              <p className="mt-1 text-sm text-slate-500">
-                Buat akun untuk memesan antrian dan melihat rekam medis Anda.
-              </p>
-            </div>
+    <AuthShell>
+      <Card className="shadow-sm">
+        <CardContent className="p-6 sm:p-8 space-y-5">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              Daftar Akun Pasien Baru
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Buat akun untuk memesan antrean dan melihat rekam medis Anda.
+            </p>
+          </div>
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-1.5">
@@ -154,7 +149,8 @@ export function RegisterPage() {
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    aria-label="Tampilkan atau sembunyikan kata sandi"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-700 cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="h-4 w-4" />
@@ -169,7 +165,7 @@ export function RegisterPage() {
                       key={c.label}
                       className={cn(
                         'flex items-center gap-1.5 text-xs',
-                        c.ok ? 'text-emerald-600 font-medium' : 'text-slate-400'
+                        c.ok ? 'text-emerald-600 font-medium' : 'text-slate-500'
                       )}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -214,7 +210,6 @@ export function RegisterPage() {
             </p>
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

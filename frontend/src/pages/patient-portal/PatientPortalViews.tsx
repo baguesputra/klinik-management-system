@@ -37,6 +37,7 @@ import {
   getLocalDateKey,
 } from '@/lib/format';
 import type { Appointment, Billing, BloodType, Gender, Patient } from '@/types/api';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
   AppointmentStatusBadge,
@@ -139,7 +140,7 @@ export function PatientOnboardingCard({
         </CardTitle>
         <p className="text-sm text-slate-600">
           Akun Anda belum terhubung dengan Kartu Rekam Medis klinik. Isi data
-          singkat berikut satu kali untuk mulai memesan antrian dan mengakses
+          singkat berikut satu kali untuk mulai memesan antrean dan mengakses
           rekam medis.
         </p>
       </CardHeader>
@@ -147,8 +148,9 @@ export function PatientOnboardingCard({
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1.5">
-              <Label>Tanggal Lahir *</Label>
+              <Label htmlFor="onb-dob">Tanggal Lahir *</Label>
               <Input
+                id="onb-dob"
                 type="date"
                 value={dateOfBirth}
                 onChange={(e) => setDateOfBirth(e.target.value)}
@@ -189,16 +191,18 @@ export function PatientOnboardingCard({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Riwayat Alergi (Opsional)</Label>
+              <Label htmlFor="onb-allergy">Riwayat Alergi (Opsional)</Label>
               <Input
+                id="onb-allergy"
                 value={allergies}
                 onChange={(e) => setAllergies(e.target.value)}
                 placeholder="Contoh: Penisilin / Kacang"
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Kontak Darurat (Opsional)</Label>
+              <Label htmlFor="onb-emergency">Kontak Darurat (Opsional)</Label>
               <Input
+                id="onb-emergency"
                 value={emergencyContact}
                 onChange={(e) => setEmergencyContact(e.target.value)}
                 placeholder="No. HP keluarga terdekat"
@@ -207,8 +211,9 @@ export function PatientOnboardingCard({
           </div>
 
           <div className="space-y-1.5">
-            <Label>Alamat Lengkap (Opsional)</Label>
+            <Label htmlFor="onb-address">Alamat Lengkap (Opsional)</Label>
             <Textarea
+              id="onb-address"
               rows={2}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
@@ -288,7 +293,7 @@ export function PatientAppointmentsView() {
     mutationFn: appointmentsApi.createMy,
     onSuccess: (apt) => {
       toast.success(
-        `Janji temu dibuat! Nomor antrian Anda: #${String(apt.queueNumber).padStart(2, '0')}`
+        `Janji temu dibuat! Nomor antrean Anda: #${String(apt.queueNumber).padStart(2, '0')}`
       );
       queryClient.invalidateQueries({ queryKey: ['my-appointments'] });
       setBookOpen(false);
@@ -320,8 +325,8 @@ export function PatientAppointmentsView() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Janji Temu &amp; Antrian Saya"
-        description="Pantau nomor antrian aktif Anda atau pesan jadwal konsultasi dokter baru."
+        title="Janji Temu &amp; Antrean Saya"
+        description="Pantau nomor antrean aktif Anda atau pesan jadwal konsultasi dokter baru."
         actions={
           <Button onClick={() => setBookOpen(true)}>
             <Plus className="h-4 w-4" />
@@ -332,6 +337,13 @@ export function PatientAppointmentsView() {
 
       {appointmentsQuery.isLoading ? (
         <Skeleton className="h-48 w-full" />
+      ) : appointmentsQuery.isError ? (
+        <ErrorState
+          compact={false}
+          title="Gagal memuat janji temu"
+          message={getApiErrorMessage(appointmentsQuery.error)}
+          onRetry={() => appointmentsQuery.refetch()}
+        />
       ) : appointments.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
@@ -513,7 +525,7 @@ export function PatientAppointmentsView() {
         open={Boolean(cancelTarget)}
         onOpenChange={(open) => !open && setCancelTarget(null)}
         title="Batalkan Janji Temu?"
-        description={`Antrian #${String(cancelTarget?.queueNumber ?? 0).padStart(2, '0')} bersama ${cancelTarget?.doctor.user.name} akan dibatalkan.`}
+        description={`Antrean #${String(cancelTarget?.queueNumber ?? 0).padStart(2, '0')} bersama ${cancelTarget?.doctor.user.name} akan dibatalkan.`}
         confirmLabel="Ya, Batalkan"
         loading={cancelMutation.isPending}
         onConfirm={() => cancelTarget && cancelMutation.mutate(cancelTarget.id)}

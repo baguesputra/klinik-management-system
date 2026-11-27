@@ -27,6 +27,7 @@ import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { AppointmentStatusBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -382,6 +383,12 @@ export function DoctorsPage() {
             <Skeleton key={i} className="h-52 w-full rounded-xl" />
           ))}
         </div>
+      ) : doctorsQuery.isError ? (
+        <ErrorState
+          title="Gagal memuat data dokter"
+          message={getApiErrorMessage(doctorsQuery.error)}
+          onRetry={() => doctorsQuery.refetch()}
+        />
       ) : doctors.length === 0 ? (
         <EmptyState
           icon={Stethoscope}
@@ -455,7 +462,7 @@ export function DoctorsPage() {
                       onClick={() => setDetailDoctorId(doc.id)}
                     >
                       <Eye className="h-3.5 w-3.5" />
-                      Detail &amp; Antrian
+                      Detail &amp; Antrean
                     </Button>
                     {isSuperAdmin && (
                       <div className="flex items-center gap-1">
@@ -685,11 +692,11 @@ export function DoctorsPage() {
                     <div>
                       <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3 flex items-center gap-1.5">
                         <Calendar className="h-3.5 w-3.5 text-cyan-600" />
-                        Antrian Aktif ({detailQuery.data.appointments.length})
+                        Antrean Aktif ({detailQuery.data.appointments.length})
                       </h4>
                       {detailQuery.data.appointments.length === 0 ? (
                         <p className="text-sm text-slate-500 rounded-xl border border-dashed border-slate-200 p-4 text-center">
-                          Tidak ada antrian aktif untuk dokter ini.
+                          Tidak ada antrean aktif untuk dokter ini.
                         </p>
                       ) : (
                         <div className="space-y-2">
@@ -930,7 +937,7 @@ export function DoctorsPage() {
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         title="Hapus Profil Dokter?"
-        description={`Profil dokter ${deleteTarget?.user.name} akan dihapus. Pastikan tidak ada antrian aktif pada dokter ini.`}
+        description={`Profil dokter ${deleteTarget?.user.name} akan dihapus. Pastikan tidak ada antrean aktif pada dokter ini.`}
         confirmLabel="Ya, Hapus"
         loading={deleteMutation.isPending}
         onConfirm={() => deleteTarget && deleteMutation.mutate(deleteTarget.id)}

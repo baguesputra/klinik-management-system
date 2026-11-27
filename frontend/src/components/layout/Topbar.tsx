@@ -77,15 +77,15 @@ export function Topbar({ onOpenMobileMenu, onOpenCommand }: TopbarProps) {
 
         {/* Contextual Page Breadcrumb */}
         <div className="hidden sm:flex items-center gap-1.5 min-w-0">
-          <span className="text-xs font-medium text-slate-400 truncate max-w-36">
+          <span className="text-xs font-medium text-slate-500 truncate max-w-36">
             {crumb.group}
           </span>
-          <ChevronRight className="h-3.5 w-3.5 text-slate-300 shrink-0" />
+          <ChevronRight className="h-3.5 w-3.5 text-slate-400 shrink-0" aria-hidden="true" />
           <span className="text-sm font-semibold text-slate-800 truncate max-w-48">
             {crumb.label}
           </span>
           {crumb.readOnly && (
-            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 shrink-0">
+            <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600 shrink-0">
               Pantau
             </span>
           )}
@@ -96,11 +96,11 @@ export function Topbar({ onOpenMobileMenu, onOpenCommand }: TopbarProps) {
         <button
           type="button"
           onClick={onOpenCommand}
-          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm text-slate-500 transition-colors hover:border-slate-300 hover:bg-white cursor-pointer w-40 sm:w-56"
+          className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-3 py-2 text-sm text-slate-600 transition-colors hover:border-slate-300 hover:bg-white cursor-pointer w-40 sm:w-56"
         >
-          <Search className="h-4 w-4 text-slate-400 shrink-0" />
+          <Search className="h-4 w-4 text-slate-500 shrink-0" aria-hidden="true" />
           <span className="truncate flex-1 text-left">Pencarian...</span>
-          <kbd className="hidden sm:inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
+          <kbd className="hidden sm:inline-flex items-center rounded border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
             Ctrl K
           </kbd>
         </button>

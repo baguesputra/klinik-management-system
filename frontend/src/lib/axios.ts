@@ -104,7 +104,7 @@ const KNOWN_MESSAGE_MAP: Array<[RegExp, string]> = [
   [/Too many registration attempts/i, 'Terlalu banyak percobaan pendaftaran. Coba lagi nanti.'],
   [/Too many requests/i, 'Terlalu banyak permintaan. Mohon tunggu sebentar.'],
   [/Doctor does not practice on/i, 'Dokter tidak memiliki jadwal praktek di hari tersebut.'],
-  [/already has an active appointment/i, 'Pasien sudah memiliki antrian aktif dengan dokter ini pada tanggal tersebut.'],
+  [/already has an active appointment/i, 'Pasien sudah memiliki antrean aktif dengan dokter ini pada tanggal tersebut.'],
   [/Insufficient stock/i, 'Stok obat tidak mencukupi untuk jumlah yang diminta.'],
   [/License number already registered/i, 'Nomor SIP dokter sudah terdaftar.'],
   [/Medicine with this name already exists/i, 'Nama obat sudah ada dalam inventaris.'],

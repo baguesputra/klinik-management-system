@@ -27,6 +27,7 @@ import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { PrescriptionStatusBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -353,7 +354,7 @@ export function PrescriptionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Antrian Resep &amp; Penyerahan Obat"
+        title="Antrean Resep &amp; Penyerahan Obat"
         description="Proses resep dari dokter, lakukan penyerahan obat per item, dan pantau mutasi stok otomatis."
         actions={
           <div className="flex items-center gap-3">
@@ -448,10 +449,16 @@ export function PrescriptionsPage() {
             <Skeleton key={i} className="h-36 w-full rounded-xl" />
           ))}
         </div>
+      ) : rxQuery.isError ? (
+        <ErrorState
+          title="Gagal memuat antrean resep"
+          message={getApiErrorMessage(rxQuery.error)}
+          onRetry={() => rxQuery.refetch()}
+        />
       ) : prescriptions.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="Belum ada antrian resep"
+          title="Belum ada antrean resep"
           description="Tidak ada resep yang sesuai dengan filter status atau tanggal saat ini."
         />
       ) : (

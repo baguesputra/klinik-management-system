@@ -26,6 +26,7 @@ import { ReadOnlyBanner } from '@/components/shared/ReadOnlyBanner';
 import { RoleBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -277,6 +278,14 @@ export function UsersPage() {
             {Array.from({ length: 5 }).map((_, idx) => (
               <Skeleton key={idx} className="h-12 w-full" />
             ))}
+          </div>
+        ) : usersQuery.isError ? (
+          <div className="p-6">
+            <ErrorState
+              title="Gagal memuat data pengguna"
+              message={getApiErrorMessage(usersQuery.error)}
+              onRetry={() => usersQuery.refetch()}
+            />
           </div>
         ) : users.length === 0 ? (
           <div className="p-6">

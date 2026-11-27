@@ -5,14 +5,23 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+:root {
+  --surface-canvas: #f4f8fa;
+  --surface-card: #ffffff;
+  --brand-primary: #0891b2;
+  --brand-clinical: #0f766e;
+  --header-height: 4rem;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-height) + 1rem);
   }
 
   body {
-    background-color: #f8fafc;
+    background-color: var(--surface-canvas);
     color: #0f172a;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
@@ -59,4 +68,24 @@
 
 .animate-queue-marquee:hover {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-queue-marquee {
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }

@@ -1136,7 +1136,7 @@ export function IntegrationsPage() {
                   Simulator Booking Antrean Mobile JKN (FKTP)
                 </CardTitle>
                 <CardDescription>
-                  Simulasikan pasien mengambil nomor antrean dari aplikasi Mobile JKN. Antrean otomatis muncul di menu Antrian & Janji Temu dengan label <code className="font-mono font-semibold">MOBILE_JKN</code>.
+                  Simulasikan pasien mengambil nomor antrean dari aplikasi Mobile JKN. Antrean otomatis muncul di menu Antrean &amp; Janji Temu dengan label <code className="font-mono font-semibold">MOBILE_JKN</code>.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">

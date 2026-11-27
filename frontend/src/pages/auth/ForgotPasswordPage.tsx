@@ -7,7 +7,7 @@ import { ArrowLeft, CheckCircle2, Mail } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/api/auth.api';
 import { getApiErrorMessage } from '@/lib/axios';
-import { ClinicLogo } from '@/components/shared/ClinicLogo';
+import { AuthShell } from '@/components/layout/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,13 +39,8 @@ export function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md space-y-6">
-        <div className="flex justify-center">
-          <ClinicLogo />
-        </div>
-
-        <Card className="shadow-sm">
+    <AuthShell>
+      <Card className="shadow-sm">
           <CardContent className="p-6 sm:p-8 space-y-5">
             {sent ? (
               <div className="text-center space-y-4 py-2">
@@ -111,7 +106,6 @@ export function ForgotPasswordPage() {
             )}
           </CardContent>
         </Card>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

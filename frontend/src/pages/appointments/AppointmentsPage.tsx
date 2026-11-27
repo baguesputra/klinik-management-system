@@ -37,6 +37,7 @@ import {
 } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -145,7 +146,7 @@ export function AppointmentsPage() {
       }),
     onSuccess: (apt) => {
       toast.success(
-        `Antrian #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`
+        `Antrean #${String(apt.queueNumber).padStart(2, '0')} (${apt.patient.user.name}) dipanggil.`
       );
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },
@@ -180,7 +181,7 @@ export function AppointmentsPage() {
     mutationFn: appointmentsApi.create,
     onSuccess: (apt) => {
       toast.success(
-        `Antrian #${String(apt.queueNumber).padStart(2, '0')} untuk ${apt.patient.user.name} berhasil dibuat.`
+        `Antrean #${String(apt.queueNumber).padStart(2, '0')} untuk ${apt.patient.user.name} berhasil dibuat.`
       );
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
       queryClient.invalidateQueries({ queryKey: ['integrations-summary'] });
@@ -292,8 +293,8 @@ export function AppointmentsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Papan Antrian &amp; Janji Temu"
-        description="Pantau antrian pasien per dokter, pemanggilan pasien, dan akses cepat ke ruang konsultasi atau kasir."
+        title="Papan Antrean &amp; Janji Temu"
+        description="Pantau antrean pasien per dokter, pemanggilan pasien, dan akses cepat ke ruang konsultasi atau kasir."
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5">
@@ -313,7 +314,8 @@ export function AppointmentsPage() {
               variant="outline"
               size="icon"
               onClick={() => appointmentsQuery.refetch()}
-              title="Muat ulang antrian"
+              title="Muat ulang antrean"
+              aria-label="Muat ulang antrean"
             >
               <RefreshCw
                 className={`h-4 w-4 ${appointmentsQuery.isFetching ? 'animate-spin' : ''}`}
@@ -333,7 +335,7 @@ export function AppointmentsPage() {
                 </Button>
                 <Button onClick={() => setBookingOpen(true)}>
                   <Plus className="h-4 w-4" />
-                  Buat Antrian Baru
+                  Buat Antrean Baru
                 </Button>
               </>
             )}
@@ -403,7 +405,7 @@ export function AppointmentsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="ALL">
-                {isDoctor ? 'Antrian Saya' : 'Semua Dokter'}
+                {isDoctor ? 'Antrean Saya' : 'Semua Dokter'}
               </SelectItem>
               {doctors.map((d) => (
                 <SelectItem key={d.id} value={d.id}>
@@ -448,20 +450,26 @@ export function AppointmentsPage() {
             <Skeleton key={i} className="h-24 w-full rounded-xl" />
           ))}
         </div>
+      ) : appointmentsQuery.isError ? (
+        <ErrorState
+          title="Gagal memuat daftar antrean"
+          message={getApiErrorMessage(appointmentsQuery.error)}
+          onRetry={() => appointmentsQuery.refetch()}
+        />
       ) : appointments.length === 0 ? (
         <EmptyState
           icon={CalendarClock}
-          title="Belum ada antrian"
+          title="Belum ada antrean"
           description={
             dateFilter
-              ? 'Tidak ada antrian pada tanggal yang dipilih. Coba klik "Semua" untuk melihat seluruh jadwal.'
+              ? 'Tidak ada antrean pada tanggal yang dipilih. Coba klik "Semua" untuk melihat seluruh jadwal.'
               : 'Belum ada data janji temu yang cocok dengan filter Anda.'
           }
           action={
             canBook && (
               <Button onClick={() => setBookingOpen(true)}>
                 <Plus className="h-4 w-4" />
-                Buat Antrian Baru
+                Buat Antrean Baru
               </Button>
             )
           }
@@ -714,9 +722,9 @@ export function AppointmentsPage() {
       <Dialog open={bookingOpen} onOpenChange={setBookingOpen}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>Buat Antrian / Janji Temu Baru</DialogTitle>
+            <DialogTitle>Buat Antrean / Janji Temu Baru</DialogTitle>
             <DialogDescription>
-              Nomor antrian akan dibuat otomatis berdasarkan dokter dan tanggal
+              Nomor antrean akan dibuat otomatis berdasarkan dokter dan tanggal
               kunjungan.
             </DialogDescription>
           </DialogHeader>
@@ -862,8 +870,8 @@ export function AppointmentsPage() {
                 }
               >
                 {createMutation.isPending
-                  ? 'Membuat Antrian...'
-                  : 'Daftarkan Antrian'}
+                  ? 'Membuat Antrean...'
+                  : 'Daftarkan Antrean'}
               </Button>
             </DialogFooter>
           </form>
@@ -874,7 +882,7 @@ export function AppointmentsPage() {
         open={Boolean(cancelTarget)}
         onOpenChange={(open) => !open && setCancelTarget(null)}
         title="Batalkan Janji Temu?"
-        description={`Antrian #${String(cancelTarget?.queueNumber ?? 0).padStart(2, '0')} atas nama ${cancelTarget?.patient.user.name} akan dibatalkan.`}
+        description={`Antrean #${String(cancelTarget?.queueNumber ?? 0).padStart(2, '0')} atas nama ${cancelTarget?.patient.user.name} akan dibatalkan.`}
         confirmLabel="Ya, Batalkan"
         loading={cancelMutation.isPending}
         onConfirm={() => cancelTarget && cancelMutation.mutate(cancelTarget.id)}

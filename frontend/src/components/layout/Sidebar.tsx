@@ -147,7 +147,7 @@ export function SidebarContent({
         {groups.map((grp) => (
           <div key={grp.group}>
             {!collapsed && (
-              <p className="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <p className="px-3 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 {grp.group}
               </p>
             )}
@@ -207,7 +207,7 @@ export function SidebarContent({
                           </span>
                         )}
                         {!collapsed && badgeCount === 0 && item.readOnly && (
-                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                          <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
                             Pantau
                           </span>
                         )}

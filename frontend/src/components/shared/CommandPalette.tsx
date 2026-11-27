@@ -78,15 +78,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
         <DialogTitle className="sr-only">Pencarian Cepat</DialogTitle>
         <Command
           shouldFilter={true}
-          className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-slate-400"
+          className="[&_[cmdk-group-heading]]:px-3 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group-heading]]:text-slate-500"
         >
           <div className="flex items-center border-b border-slate-100 px-3.5">
-            <Search className="mr-2.5 h-4 w-4 shrink-0 text-slate-400" />
+            <Search className="mr-2.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
             <Command.Input
               value={search}
               onValueChange={setSearch}
               placeholder="Cari menu, nama pasien, No. RM, obat, atau No. Invoice..."
-              className="flex h-12 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+              className="flex h-12 w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
             />
           </div>
           <Command.List className="max-h-96 overflow-y-auto p-2">

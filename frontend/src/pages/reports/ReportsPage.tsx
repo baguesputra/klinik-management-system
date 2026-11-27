@@ -20,6 +20,7 @@ import {
   Stethoscope,
 } from 'lucide-react';
 import { billingsApi } from '@/api/billings.api';
+import { getApiErrorMessage } from '@/lib/axios';
 import {
   formatRupiah,
   getLocalDateKey,
@@ -28,6 +29,7 @@ import {
 } from '@/lib/format';
 import type { PaymentMethod } from '@/types/api';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { StatCard } from '@/components/shared/StatCard';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -124,6 +126,12 @@ export function ReportsPage() {
                 <Skeleton key={i} className="h-28 w-full" />
               ))}
             </div>
+          ) : monthlyQuery.isError ? (
+            <ErrorState
+              title="Gagal memuat laporan bulanan"
+              message={getApiErrorMessage(monthlyQuery.error)}
+              onRetry={() => monthlyQuery.refetch()}
+            />
           ) : (
             monthlyQuery.data && (
               <>
@@ -326,6 +334,12 @@ export function ReportsPage() {
                 <Skeleton key={i} className="h-28 w-full" />
               ))}
             </div>
+          ) : dailyQuery.isError ? (
+            <ErrorState
+              title="Gagal memuat laporan harian"
+              message={getApiErrorMessage(dailyQuery.error)}
+              onRetry={() => dailyQuery.refetch()}
+            />
           ) : (
             dailyQuery.data && (
               <>

@@ -52,6 +52,7 @@ import {
 } from '@/lib/format';
 import { useAuthStore } from '@/stores/auth.store';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { StatCard } from '@/components/shared/StatCard';
 import {
   AppointmentStatusBadge,
@@ -299,6 +300,13 @@ export function AdminCommandCenter() {
           <CardContent className="space-y-2.5">
             {appointmentsQuery.isLoading ? (
               <Skeleton className="h-44 w-full" />
+            ) : appointmentsQuery.isError ? (
+              <ErrorState
+                compact
+                title="Gagal memuat antrean hari ini"
+                message={getApiErrorMessage(appointmentsQuery.error)}
+                onRetry={() => appointmentsQuery.refetch()}
+              />
             ) : sortedAppointments.length === 0 ? (
               <p className="text-sm text-slate-500 py-8 text-center">
                 Belum ada kunjungan terjadwal hari ini.
@@ -790,7 +798,16 @@ export function SuperAdminDashboard() {
             </Button>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            {appointments.length === 0 ? (
+            {appointmentsQuery.isLoading ? (
+              <Skeleton className="h-44 w-full" />
+            ) : appointmentsQuery.isError ? (
+              <ErrorState
+                compact
+                title="Gagal memuat antrean hari ini"
+                message={getApiErrorMessage(appointmentsQuery.error)}
+                onRetry={() => appointmentsQuery.refetch()}
+              />
+            ) : appointments.length === 0 ? (
               <p className="text-sm text-slate-500 py-4 text-center">
                 Belum ada kunjungan hari ini.
               </p>
@@ -1090,6 +1107,13 @@ export function NurseDashboard() {
         <CardContent className="space-y-2.5">
           {appointmentsQuery.isLoading ? (
             <Skeleton className="h-44 w-full" />
+          ) : appointmentsQuery.isError ? (
+            <ErrorState
+              compact
+              title="Gagal memuat antrean triage"
+              message={getApiErrorMessage(appointmentsQuery.error)}
+              onRetry={() => appointmentsQuery.refetch()}
+            />
           ) : sortedTriageQueue.length === 0 ? (
             <p className="text-sm text-slate-500 py-8 text-center">
               Belum ada pasien dalam antrean hari ini.
@@ -1303,6 +1327,13 @@ export function DoctorDashboard() {
         <CardContent className="space-y-2.5">
           {appointmentsQuery.isLoading || myDoctorQuery.isLoading ? (
             <Skeleton className="h-44 w-full" />
+          ) : appointmentsQuery.isError ? (
+            <ErrorState
+              compact
+              title="Gagal memuat antrean dokter"
+              message={getApiErrorMessage(appointmentsQuery.error)}
+              onRetry={() => appointmentsQuery.refetch()}
+            />
           ) : sortedDoctorQueue.length === 0 ? (
             <p className="text-sm text-slate-500 py-8 text-center">
               Belum ada pasien terdaftar di poli Anda hari ini.
@@ -1500,6 +1531,13 @@ export function PharmacistDashboard() {
           <CardContent className="space-y-2.5">
             {rxPendingQuery.isLoading ? (
               <Skeleton className="h-36 w-full" />
+            ) : rxPendingQuery.isError ? (
+              <ErrorState
+                compact
+                title="Gagal memuat antrean resep"
+                message={getApiErrorMessage(rxPendingQuery.error)}
+                onRetry={() => rxPendingQuery.refetch()}
+              />
             ) : pendingRx.length === 0 ? (
               <p className="text-sm text-slate-500 py-6 text-center">
                 Semua resep sudah diproses.
@@ -1695,6 +1733,13 @@ export function CashierDashboard() {
           <CardContent className="space-y-2.5">
             {completedTodayQuery.isLoading ? (
               <Skeleton className="h-36 w-full" />
+            ) : completedTodayQuery.isError ? (
+              <ErrorState
+                compact
+                title="Gagal memuat daftar siap bayar"
+                message={getApiErrorMessage(completedTodayQuery.error)}
+                onRetry={() => completedTodayQuery.refetch()}
+              />
             ) : unbilledToday.length === 0 ? (
               <p className="text-sm text-slate-500 py-6 text-center">
                 Semua kunjungan selesai hari ini sudah dibuatkan tagihan.

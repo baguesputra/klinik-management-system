@@ -225,7 +225,7 @@ export function TriageWorkbenchPage() {
         callTarget: 'TRIAGE',
       }),
     onSuccess: (apt) => {
-      toast.success(`Antrian #${String(apt.queueNumber).padStart(2, '0')} dipanggil ke ruang periksa.`);
+      toast.success(`Antrean #${String(apt.queueNumber).padStart(2, '0')} dipanggil ke ruang periksa.`);
       queryClient.invalidateQueries({ queryKey: ['triage-queue'] });
       queryClient.invalidateQueries({ queryKey: ['appointments'] });
     },

@@ -293,7 +293,7 @@ export function QueueDisplayPage() {
     <div
       className={cn(
         'h-screen w-screen flex flex-col overflow-hidden select-none transition-colors duration-200',
-        isDark ? 'bg-slate-950 text-slate-50' : 'bg-[#F4F8FA] text-slate-900'
+        isDark ? 'bg-slate-950 text-slate-50' : 'bg-[var(--surface-canvas)] text-slate-900'
       )}
     >
       {/* Minimalist Clinical Header */}
@@ -702,7 +702,11 @@ function SpotlightHeroCard({
         )}
       />
 
-      <div className="flex-1 p-6 lg:p-8 flex flex-col justify-between min-h-0">
+      <div
+        aria-live="polite"
+        aria-atomic="true"
+        className="flex-1 p-6 lg:p-8 flex flex-col justify-between min-h-0"
+      >
         {/* Eyebrow */}
         <div className="flex items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-slate-400">

@@ -10,15 +10,12 @@ import {
   EyeOff,
   Lock,
   Mail,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { authApi } from '@/api/auth.api';
 import { BACKEND_URL, getApiErrorMessage } from '@/lib/axios';
 import { useAuthStore } from '@/stores/auth.store';
-import { ClinicLogo } from '@/components/shared/ClinicLogo';
+import { AuthShell } from '@/components/layout/AuthShell';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -88,68 +85,15 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-slate-50">
-      {/* Left Branding Panel */}
-      <div className="hidden lg:flex flex-col justify-between bg-gradient-to-br from-slate-900 via-slate-800 to-cyan-950 p-12 text-white relative overflow-hidden">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
-        <div className="absolute -left-16 bottom-12 h-72 w-72 rounded-full bg-teal-400/10 blur-3xl" />
-
-        <div className="relative z-10">
-          <ClinicLogo dark />
-        </div>
-
-        <div className="relative z-10 space-y-6 max-w-lg">
-          <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3.5 py-1 text-xs font-semibold text-cyan-200">
-            <Sparkles className="h-3.5 w-3.5" />
-            Terintegrasi Penuh: Poli, Farmasi &amp; Kasir
-          </div>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight">
-            Kelola Operasional Klinik Lebih Cepat, Presisi &amp; Modern.
-          </h1>
-          <p className="text-slate-300 leading-relaxed">
-            Dari pendaftaran pasien dan pemanggilan antrian real-time, ruang konsultasi
-            rekam medis digital, penyiapan resep farmasi, hingga kasir POS BPJS &amp;
-            laporan keuangan.
-          </p>
-
-          <div className="grid grid-cols-2 gap-4 pt-4">
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xs">
-              <Stethoscope className="h-5 w-5 text-cyan-300" />
-              <p className="mt-2 text-sm font-semibold">Alur Klinis Terpadu</p>
-              <p className="mt-1 text-xs text-slate-300">
-                Rekam medis, tanda vital, peringatan alergi &amp; resep elektronik.
-              </p>
-            </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 backdrop-blur-xs">
-              <ShieldCheck className="h-5 w-5 text-emerald-300" />
-              <p className="mt-2 text-sm font-semibold">RBAC 6 Peran</p>
-              <p className="mt-1 text-xs text-slate-300">
-                Hak akses terkontrol untuk Admin, Dokter, Apoteker, Kasir &amp; Pasien.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <p className="relative z-10 text-xs text-slate-400">
-          &copy; {new Date().getFullYear()} Klinik Management System. Seluruh layanan operasional klinik lokal Indonesia.
+    <AuthShell>
+      <div>
+        <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+          Masuk ke Akun Anda
+        </h2>
+        <p className="mt-1.5 text-sm text-slate-500">
+          Masukkan email dan kata sandi untuk mengakses sistem klinik.
         </p>
       </div>
-
-      {/* Right Login Form */}
-      <div className="flex items-center justify-center p-6 sm:p-10">
-        <div className="w-full max-w-md space-y-6">
-          <div className="lg:hidden">
-            <ClinicLogo />
-          </div>
-
-          <div>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-              Masuk ke Akun Anda
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-500">
-              Masukkan email dan kata sandi untuk mengakses sistem klinik.
-            </p>
-          </div>
 
           {authError === 'google_auth_failed' && (
             <Alert variant="destructive">
@@ -226,7 +170,7 @@ export function LoginPage() {
               <span className="w-full border-t border-slate-200" />
             </div>
             <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-slate-50 px-3 font-semibold text-slate-400">
+              <span className="bg-[var(--surface-canvas)] px-3 font-semibold text-slate-500">
                 atau lanjutkan dengan
               </span>
             </div>
@@ -276,7 +220,7 @@ export function LoginPage() {
               onClick={() => setShowDemo((v) => !v)}
               className="flex w-full items-center justify-between text-xs font-semibold text-slate-600 cursor-pointer"
             >
-              <span>Akses Cepat Akun Demo (6 Role Seed)</span>
+              <span>Akses Cepat Akun Demo (7 Role Seed)</span>
               {showDemo ? (
                 <ChevronUp className="h-4 w-4" />
               ) : (
@@ -301,8 +245,6 @@ export function LoginPage() {
               </div>
             )}
           </div>
-        </div>
-      </div>
-    </div>
+    </AuthShell>
   );
 }

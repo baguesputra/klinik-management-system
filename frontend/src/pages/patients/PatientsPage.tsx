@@ -24,6 +24,7 @@ import { PageHeader } from '@/components/shared/PageHeader';
 import { GenderBadge } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -230,6 +231,14 @@ export function PatientsPage() {
               <Skeleton key={i} className="h-12 w-full" />
             ))}
           </div>
+        ) : patientsQuery.isError ? (
+          <div className="p-6">
+            <ErrorState
+              title="Gagal memuat data pasien"
+              message={getApiErrorMessage(patientsQuery.error)}
+              onRetry={() => patientsQuery.refetch()}
+            />
+          </div>
         ) : patients.length === 0 ? (
           <div className="p-6">
             <EmptyState
@@ -240,103 +249,163 @@ export function PatientsPage() {
           </div>
         ) : (
           <>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>No. Rekam Medis</TableHead>
-                  <TableHead>Nama Pasien</TableHead>
-                  <TableHead>NIK &amp; BPJS / IHS</TableHead>
-                  <TableHead>Tgl Lahir &amp; Usia</TableHead>
-                  <TableHead>Gender</TableHead>
-                  <TableHead>Gol. Darah &amp; Alergi</TableHead>
-                  <TableHead className="text-right">Aksi</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {patients.map((p) => (
-                  <TableRow
-                    key={p.id}
-                    className="cursor-pointer"
-                    onClick={() => navigate(`/patients/${p.id}`)}
-                  >
-                    <TableCell>
-                      <span className="inline-flex rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-700">
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-slate-100">
+              {patients.map((p) => (
+                <div
+                  key={p.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => navigate(`/patients/${p.id}`)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      navigate(`/patients/${p.id}`);
+                    }
+                  }}
+                  className="p-4 space-y-2.5 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 focus-visible:ring-inset cursor-pointer"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-700">
                         {p.medicalRecordNo}
                       </span>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-semibold text-slate-900">{p.user.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="mt-1 font-semibold text-slate-900 truncate">
+                        {p.user.name}
+                      </p>
+                      <p className="text-xs text-slate-500 truncate">
                         {p.user.phone || p.user.email}
                       </p>
-                    </TableCell>
-                    <TableCell>
-                      <p className="font-mono text-xs text-slate-700">
-                        {p.nik ? `NIK: ${p.nik}` : 'NIK belum diisi'}
-                      </p>
-                      <div className="mt-1 flex flex-wrap gap-1">
-                        {p.satusehatPatientId ? (
-                          <Badge variant="default" className="text-[10px]">
-                            IHS Terhubung
-                          </Badge>
-                        ) : (
-                          <Badge variant="outline" className="text-[10px] text-slate-400">
-                            Belum IHS
-                          </Badge>
-                        )}
-                        {p.bpjsNo && (
-                          <Badge
-                            variant={p.bpjsStatus === 'NONAKTIF' ? 'destructive' : 'success'}
-                            className="text-[10px]"
-                          >
-                            BPJS {p.bpjsStatus || 'Terdaftar'}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <p className="text-sm text-slate-700">
-                        {formatShortDate(p.dateOfBirth)}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        {calculateAge(p.dateOfBirth)} tahun
-                      </p>
-                    </TableCell>
-                    <TableCell>
-                      <GenderBadge gender={p.gender} />
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {p.bloodType ? (
-                          <Badge variant="outline">Gol. {p.bloodType}</Badge>
-                        ) : (
-                          <span className="text-xs text-slate-400">-</span>
-                        )}
-                        {p.allergies && (
-                          <Badge variant="destructive">
-                            <AlertTriangle className="h-3 w-3" />
-                            Alergi: {p.allergies}
-                          </Badge>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell
-                      className="text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/patients/${p.id}`)}
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        Rekam Medis
-                      </Button>
-                    </TableCell>
+                    </div>
+                    <GenderBadge gender={p.gender} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
+                    <span>
+                      {formatShortDate(p.dateOfBirth)} ({calculateAge(p.dateOfBirth)} thn)
+                    </span>
+                    {p.bloodType && (
+                      <Badge variant="outline" className="text-[10px]">
+                        Gol. {p.bloodType}
+                      </Badge>
+                    )}
+                    {p.allergies && (
+                      <Badge variant="destructive" className="text-[10px]">
+                        <AlertTriangle className="h-3 w-3" />
+                        Alergi: {p.allergies}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden md:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>No. Rekam Medis</TableHead>
+                    <TableHead>Nama Pasien</TableHead>
+                    <TableHead>NIK &amp; BPJS / IHS</TableHead>
+                    <TableHead>Tgl Lahir &amp; Usia</TableHead>
+                    <TableHead>Gender</TableHead>
+                    <TableHead>Gol. Darah &amp; Alergi</TableHead>
+                    <TableHead className="text-right">Aksi</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {patients.map((p) => (
+                    <TableRow
+                      key={p.id}
+                      tabIndex={0}
+                      className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 focus-visible:ring-inset"
+                      onClick={() => navigate(`/patients/${p.id}`)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          navigate(`/patients/${p.id}`);
+                        }
+                      }}
+                    >
+                      <TableCell>
+                        <span className="inline-flex rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-semibold text-slate-700">
+                          {p.medicalRecordNo}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-semibold text-slate-900">{p.user.name}</p>
+                        <p className="text-xs text-slate-500">
+                          {p.user.phone || p.user.email}
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <p className="font-mono text-xs text-slate-700">
+                          {p.nik ? `NIK: ${p.nik}` : 'NIK belum diisi'}
+                        </p>
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {p.satusehatPatientId ? (
+                            <Badge variant="default" className="text-[10px]">
+                              IHS Terhubung
+                            </Badge>
+                          ) : (
+                            <Badge variant="outline" className="text-[10px] text-slate-500">
+                              Belum IHS
+                            </Badge>
+                          )}
+                          {p.bpjsNo && (
+                            <Badge
+                              variant={p.bpjsStatus === 'NONAKTIF' ? 'destructive' : 'success'}
+                              className="text-[10px]"
+                            >
+                              BPJS {p.bpjsStatus || 'Terdaftar'}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <p className="text-sm text-slate-700">
+                          {formatShortDate(p.dateOfBirth)}
+                        </p>
+                        <p className="text-xs text-slate-500">
+                          {calculateAge(p.dateOfBirth)} tahun
+                        </p>
+                      </TableCell>
+                      <TableCell>
+                        <GenderBadge gender={p.gender} />
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {p.bloodType ? (
+                            <Badge variant="outline">Gol. {p.bloodType}</Badge>
+                          ) : (
+                            <span className="text-xs text-slate-500">-</span>
+                          )}
+                          {p.allergies && (
+                            <Badge variant="destructive">
+                              <AlertTriangle className="h-3 w-3" />
+                              Alergi: {p.allergies}
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell
+                        className="text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/patients/${p.id}`)}
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Rekam Medis
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
             <DataTablePagination pagination={pagination} onPageChange={setPage} />
           </>
         )}

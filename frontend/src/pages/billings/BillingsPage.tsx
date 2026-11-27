@@ -43,6 +43,7 @@ import {
 } from '@/components/shared/StatusBadge';
 import { DataTablePagination } from '@/components/shared/DataTablePagination';
 import { EmptyState } from '@/components/shared/EmptyState';
+import { ErrorState } from '@/components/shared/ErrorState';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -727,6 +728,14 @@ export function BillingsPage() {
                   <Skeleton key={i} className="h-12 w-full" />
                 ))}
               </div>
+            ) : billingsQuery.isError ? (
+              <div className="p-6">
+                <ErrorState
+                  title="Gagal memuat daftar tagihan"
+                  message={getApiErrorMessage(billingsQuery.error)}
+                  onRetry={() => billingsQuery.refetch()}
+                />
+              </div>
             ) : billings.length === 0 ? (
               <div className="p-6">
                 <EmptyState
@@ -737,91 +746,165 @@ export function BillingsPage() {
               </div>
             ) : (
               <>
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>No. Invoice</TableHead>
-                      <TableHead>Pasien</TableHead>
-                      <TableHead>Total Tagihan</TableHead>
-                      <TableHead>Sudah Dibayar</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Tanggal</TableHead>
-                      <TableHead className="text-right">Aksi</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {billings.map((b) => {
-                      const sisa = Math.max(
-                        0,
-                        Number(b.totalAmount) - Number(b.paidAmount)
-                      );
-                      return (
-                        <TableRow
-                          key={b.id}
-                          className="cursor-pointer"
-                          onClick={() => setSelectedBillingId(b.id)}
-                        >
-                          <TableCell>
-                            <span className="font-mono text-xs font-bold text-slate-800">
-                              {b.invoiceNumber}
-                            </span>
-                            {b.isBpjs && (
-                              <Badge variant="default" className="ml-2 text-[10px]">
-                                BPJS
-                              </Badge>
-                            )}
-                          </TableCell>
-                          <TableCell>
-                            <p className="font-semibold text-slate-900">
+                {/* Mobile Card List */}
+                <div className="md:hidden divide-y divide-slate-100">
+                  {billings.map((b) => {
+                    const sisa = Math.max(
+                      0,
+                      Number(b.totalAmount) - Number(b.paidAmount)
+                    );
+                    return (
+                      <div
+                        key={b.id}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setSelectedBillingId(b.id)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            setSelectedBillingId(b.id);
+                          }
+                        }}
+                        className="p-4 space-y-2.5 hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 focus-visible:ring-inset cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 flex-wrap">
+                              <span className="font-mono text-xs font-bold text-slate-800">
+                                {b.invoiceNumber}
+                              </span>
+                              {b.isBpjs && (
+                                <Badge variant="default" className="text-[10px]">
+                                  BPJS
+                                </Badge>
+                              )}
+                            </div>
+                            <p className="mt-1 font-semibold text-slate-900 truncate">
                               {b.appointment.patient.user.name}
                             </p>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-slate-500 truncate">
                               {b.appointment.patient.medicalRecordNo} •{' '}
                               {b.appointment.doctor.user.name}
                             </p>
-                          </TableCell>
-                          <TableCell className="font-bold text-slate-900 tabular-nums">
-                            {formatRupiah(b.totalAmount)}
-                          </TableCell>
-                          <TableCell className="tabular-nums">
-                            <p className="font-semibold text-emerald-700">
-                              {formatRupiah(b.paidAmount)}
-                            </p>
+                          </div>
+                          <PaymentStatusBadge status={b.paymentStatus} />
+                        </div>
+                        <div className="flex items-center justify-between text-xs tabular-nums pt-1">
+                          <div>
+                            <span className="text-slate-500">Total: </span>
+                            <strong className="text-slate-900">
+                              {formatRupiah(b.totalAmount)}
+                            </strong>
                             {sisa > 0 && (
-                              <p className="text-[11px] text-rose-600">
-                                Sisa: {formatRupiah(sisa)}
-                              </p>
+                              <span className="ml-2 text-rose-600 font-medium">
+                                Sisa {formatRupiah(sisa)}
+                              </span>
                             )}
-                          </TableCell>
-                          <TableCell>
-                            <PaymentStatusBadge status={b.paymentStatus} />
-                          </TableCell>
-                          <TableCell className="text-xs text-slate-500">
+                          </div>
+                          <span className="text-slate-500">
                             {formatDateTime(b.createdAt)}
-                          </TableCell>
-                          <TableCell
-                            className="text-right"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Button
-                              size="sm"
-                              variant={
-                                b.paymentStatus === 'LUNAS'
-                                  ? 'outline'
-                                  : 'default'
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table */}
+                <div className="hidden md:block">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>No. Invoice</TableHead>
+                        <TableHead>Pasien</TableHead>
+                        <TableHead>Total Tagihan</TableHead>
+                        <TableHead>Sudah Dibayar</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Tanggal</TableHead>
+                        <TableHead className="text-right">Aksi</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {billings.map((b) => {
+                        const sisa = Math.max(
+                          0,
+                          Number(b.totalAmount) - Number(b.paidAmount)
+                        );
+                        return (
+                          <TableRow
+                            key={b.id}
+                            tabIndex={0}
+                            className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40 focus-visible:ring-inset"
+                            onClick={() => setSelectedBillingId(b.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedBillingId(b.id);
                               }
-                              onClick={() => setSelectedBillingId(b.id)}
+                            }}
+                          >
+                            <TableCell>
+                              <span className="font-mono text-xs font-bold text-slate-800">
+                                {b.invoiceNumber}
+                              </span>
+                              {b.isBpjs && (
+                                <Badge variant="default" className="ml-2 text-[10px]">
+                                  BPJS
+                                </Badge>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <p className="font-semibold text-slate-900">
+                                {b.appointment.patient.user.name}
+                              </p>
+                              <p className="text-xs text-slate-500">
+                                {b.appointment.patient.medicalRecordNo} •{' '}
+                                {b.appointment.doctor.user.name}
+                              </p>
+                            </TableCell>
+                            <TableCell className="font-bold text-slate-900 tabular-nums">
+                              {formatRupiah(b.totalAmount)}
+                            </TableCell>
+                            <TableCell className="tabular-nums">
+                              <p className="font-semibold text-emerald-700">
+                                {formatRupiah(b.paidAmount)}
+                              </p>
+                              {sisa > 0 && (
+                                <p className="text-[11px] text-rose-600">
+                                  Sisa: {formatRupiah(sisa)}
+                                </p>
+                              )}
+                            </TableCell>
+                            <TableCell>
+                              <PaymentStatusBadge status={b.paymentStatus} />
+                            </TableCell>
+                            <TableCell className="text-xs text-slate-500">
+                              {formatDateTime(b.createdAt)}
+                            </TableCell>
+                            <TableCell
+                              className="text-right"
+                              onClick={(e) => e.stopPropagation()}
                             >
-                              {b.paymentStatus === 'LUNAS'
-                                ? 'Detail / PDF'
-                                : 'Bayar / Detail'}
-                            </Button>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    })}
-                  </TableBody>
-                </Table>
+                              <Button
+                                size="sm"
+                                variant={
+                                  b.paymentStatus === 'LUNAS'
+                                    ? 'outline'
+                                    : 'default'
+                                }
+                                onClick={() => setSelectedBillingId(b.id)}
+                              >
+                                {b.paymentStatus === 'LUNAS'
+                                  ? 'Detail / PDF'
+                                  : 'Bayar / Detail'}
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
                 <DataTablePagination
                   pagination={pagination}
                   onPageChange={setPage}
@@ -866,6 +949,14 @@ export function BillingsPage() {
               <div className="p-6 space-y-3">
                 <Skeleton className="h-12 w-full" />
                 <Skeleton className="h-12 w-full" />
+              </div>
+            ) : voidRequestsQuery.isError ? (
+              <div className="p-6">
+                <ErrorState
+                  title="Gagal memuat pengajuan void"
+                  message={getApiErrorMessage(voidRequestsQuery.error)}
+                  onRetry={() => voidRequestsQuery.refetch()}
+                />
               </div>
             ) : voidRequests.length === 0 ? (
               <div className="p-6">

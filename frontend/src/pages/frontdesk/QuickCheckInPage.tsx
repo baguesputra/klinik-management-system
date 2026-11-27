@@ -8,6 +8,7 @@ import {
   CalendarClock,
   CheckCircle2,
   HeartPulse,
+  Printer,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -59,6 +60,91 @@ const COMPLAINT_CHIPS = [
   'Pusing & nyeri otot',
   'Konsultasi kesehatan umum',
 ];
+
+function getTicketPoliPrefix(poli?: { code?: string | null; name?: string | null } | null): string {
+  const rawCode = poli?.code?.trim() || '';
+  if (rawCode.toUpperCase().startsWith('POLI-')) {
+    const suffix = rawCode.slice(5).replace(/[^A-Za-z0-9]/g, '');
+    if (suffix[0]) return suffix[0].toUpperCase();
+  }
+  const cleanCode = rawCode.replace(/[^A-Za-z0-9]/g, '');
+  if (cleanCode[0]) return cleanCode[0].toUpperCase();
+  const cleanName = (poli?.name || '').replace(/[^A-Za-z0-9]/g, '');
+  return cleanName[0] ? cleanName[0].toUpperCase() : 'Q';
+}
+
+function escapeHtml(input: string): string {
+  return input
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function printQueueTicket(apt: Appointment) {
+  const win = window.open('', '_blank', 'width=420,height=560');
+  if (!win) {
+    toast.error('Pop-up cetak diblokir browser. Izinkan pop-up untuk mencetak tiket.');
+    return;
+  }
+
+  const displayCode = `${getTicketPoliPrefix(apt.poli)}-${String(apt.queueNumber).padStart(2, '0')}`;
+  const poliName = apt.poli?.name || 'Poli Umum';
+  const issuedAt = new Date().toLocaleString('id-ID', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  win.document.write(`<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tiket Antrean ${escapeHtml(displayCode)}</title>
+  <style>
+    @page { size: 80mm auto; margin: 4mm; }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; color: #0f172a; }
+    body { margin: 0; padding: 10px; width: 72mm; }
+    .center { text-align: center; }
+    .brand { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+    .sub { font-size: 10px; color: #475569; margin-top: 2px; }
+    .divider { border-top: 1px dashed #94a3b8; margin: 10px 0; }
+    .label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: #475569; font-weight: 700; }
+    .code { font-family: monospace; font-size: 42px; font-weight: 900; margin: 4px 0; letter-spacing: 0.04em; }
+    .row { display: flex; justify-content: space-between; font-size: 11px; margin: 4px 0; gap: 8px; }
+    .row .k { color: #475569; }
+    .row .v { font-weight: 700; text-align: right; }
+    .note { font-size: 10px; color: #475569; margin-top: 8px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <div class="brand">KLINIK MANAGEMENT SYSTEM</div>
+    <div class="sub">Nomor Antrean Kunjungan</div>
+  </div>
+  <div class="divider"></div>
+  <div class="center">
+    <div class="label">KODE ANTREAN</div>
+    <div class="code">${escapeHtml(displayCode)}</div>
+    <div class="sub" style="font-weight:700;color:#0f172a;font-size:12px;">${escapeHtml(poliName)}</div>
+  </div>
+  <div class="divider"></div>
+  <div class="row"><span class="k">Pasien</span><span class="v">${escapeHtml(apt.patient.user.name)}</span></div>
+  <div class="row"><span class="k">No. RM</span><span class="v">${escapeHtml(apt.patient.medicalRecordNo)}</span></div>
+  <div class="row"><span class="k">Dokter</span><span class="v">${escapeHtml(apt.doctor.user.name)}</span></div>
+  <div class="row"><span class="k">Kategori</span><span class="v">${apt.isBpjs ? 'BPJS JKN' : 'Pasien Umum'}</span></div>
+  <div class="row"><span class="k">Check-in</span><span class="v">${escapeHtml(issuedAt)}</span></div>
+  <div class="divider"></div>
+  <div class="center note">
+    Harap menunggu panggilan ke Ruang Triage Perawat atau Poli pada layar TV ruang tunggu.
+  </div>
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`);
+  win.document.close();
+}
 
 export function QuickCheckInPage() {
   const navigate = useNavigate();
@@ -303,7 +389,7 @@ export function QuickCheckInPage() {
             </Button>
             <Button variant="outline" onClick={() => navigate('/appointments')}>
               <CalendarClock className="h-4 w-4" />
-              Papan Antrian Lengkap
+              Papan Antrean Lengkap
             </Button>
           </div>
         }
@@ -331,7 +417,14 @@ export function QuickCheckInPage() {
               )}
             </div>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => printQueueTicket(lastCreated.appointment)}
+            >
+              <Printer className="h-3.5 w-3.5" />
+              Cetak Tiket Antrean
+            </Button>
             <Button
               size="sm"
               variant="outline"

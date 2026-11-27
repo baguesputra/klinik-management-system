@@ -478,7 +478,7 @@ export function PatientDetailPage() {
                 <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="font-semibold text-slate-900">
-                      Antrian #{String(apt.queueNumber).padStart(2, '0')} —{' '}
+                      Antrean #{String(apt.queueNumber).padStart(2, '0')} —{' '}
                       {apt.doctor.user.name}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
