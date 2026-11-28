@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "node prisma/seed.js",
+    "db:seed:upcoming": "node prisma/seed-upcoming-schedule.js",
     "db:studio": "prisma studio",
     "db:migrate:test": "node tests/helpers/createTestDb.js",
     "db:create:test": "dotenv -e .env.test -- npx prisma db push",
